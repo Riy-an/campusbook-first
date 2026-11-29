@@ -47,11 +47,11 @@
         <div class="card bg-light border-primary-subtle mb-4">
             <div class="card-body p-4">
                 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
-                    <h2 class="h6 fw-bold text-primary mb-0">🤝 Physical Handover & Exchange Coordination</h2>
+                    <h2 class="h6 fw-bold text-primary mb-0"><i class="bi bi-arrow-left-right"></i> Physical Handover & Exchange Coordination</h2>
                     @if (Model.ConversationId.HasValue)
                     {
                         <a asp-controller="Messages" asp-action="Conversation" asp-route-id="@Model.ConversationId.Value" class="btn btn-sm btn-primary px-3 shadow-sm">
-                            💬 Open Chat with @(Model.IsOwner ? Model.RequesterName : Model.OwnerName)
+                            <i class="bi bi-chat-dots"></i> Open Chat with @(Model.IsOwner ? Model.RequesterName : Model.OwnerName)
                         </a>
                     }
                 </div>
@@ -65,7 +65,7 @@
                 else
                 {
                     <div class="alert alert-success py-2 small mb-3">
-                        🎉 Transaction Completed! Both parties have confirmed the handover.
+                        <i class="bi bi-check-circle"></i> Transaction Completed! Both parties have confirmed the handover.
                     </div>
                 }
 
@@ -74,7 +74,16 @@
                         <div class="p-3 bg-white rounded border d-flex justify-content-between align-items-center">
                             <div>
                                 <span class="small text-muted d-block">Book Owner (@Model.OwnerName)</span>
-                                <strong>@(Model.OwnerConfirmed ? "✓ Handover Confirmed" : "⏳ Awaiting Confirmation")</strong>
+                                <strong>
+                                    @if (Model.OwnerConfirmed)
+                                    {
+                                        <i class="bi bi-check-circle-fill text-success me-1"></i><span>Handover Confirmed</span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-hourglass-split text-warning me-1"></i><span>Awaiting Confirmation</span>
+                                    }
+                                </strong>
                                 @if (Model.OwnerConfirmedAt.HasValue)
                                 {
                                     <div class="small text-muted">@Model.OwnerConfirmedAt.Value.ToDateTimeText()</div>
@@ -94,7 +103,16 @@
                         <div class="p-3 bg-white rounded border d-flex justify-content-between align-items-center">
                             <div>
                                 <span class="small text-muted d-block">Requesting Student (@Model.RequesterName)</span>
-                                <strong>@(Model.RequesterConfirmed ? "✓ Receipt Confirmed" : "⏳ Awaiting Confirmation")</strong>
+                                <strong>
+                                    @if (Model.RequesterConfirmed)
+                                    {
+                                        <i class="bi bi-check-circle-fill text-success me-1"></i><span>Receipt Confirmed</span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-hourglass-split text-warning me-1"></i><span>Awaiting Confirmation</span>
+                                    }
+                                </strong>
                                 @if (Model.RequesterConfirmedAt.HasValue)
                                 {
                                     <div class="small text-muted">@Model.RequesterConfirmedAt.Value.ToDateTimeText()</div>
@@ -129,7 +147,7 @@
                         else
                         {
                             <div class="bg-light text-muted d-flex align-items-center justify-content-center" style="width: 75px; height: 100px; border-radius: 4px;">
-                                📖
+                                <i class="bi bi-journal-bookmark"></i>
                             </div>
                         }
                         <div>
@@ -171,7 +189,7 @@
                             else
                             {
                                 <div class="bg-light text-muted d-flex align-items-center justify-content-center" style="width: 75px; height: 100px; border-radius: 4px;">
-                                    🔄
+                                    <i class="bi bi-arrow-left-right"></i>
                                 </div>
                             }
                             <div>

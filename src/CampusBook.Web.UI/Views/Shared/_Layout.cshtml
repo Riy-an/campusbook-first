@@ -9,6 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - CampusBook</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body class="@(hideSidebar ? "cb-no-sidebar" : "")">
@@ -22,11 +23,11 @@
             <!-- Sidebar Brand Header -->
             <div class="cb-sidebar-brand">
                 <a class="cb-brand-link" asp-controller="Home" asp-action="Index">
-                    <span class="cb-brand-icon">🎓</span>
+                    <span class="cb-brand-icon"><i class="bi bi-mortarboard"></i></span>
                     <span class="cb-brand-text">CampusBook</span>
                 </a>
                 <button type="button" id="cbDesktopSidebarToggle" class="cb-sidebar-toggle-btn" title="Collapse Sidebar" aria-label="Toggle Sidebar">
-                    <span class="cb-toggle-icon">◀</span>
+                    <span class="cb-toggle-icon"><i class="bi bi-chevron-left"></i></span>
                 </button>
             </div>
 
@@ -38,14 +39,14 @@
                     <li>
                         <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Books" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")" 
                            asp-controller="Books" asp-action="Index" title="Browse Books">
-                            <span class="cb-nav-icon">📚</span>
+                            <span class="cb-nav-icon"><i class="bi bi-book"></i></span>
                             <span class="cb-nav-label">Browse Books</span>
                         </a>
                     </li>
                     <li>
                         <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "WantedBooks" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")" 
                            asp-controller="WantedBooks" asp-action="Index" title="Wanted Books">
-                            <span class="cb-nav-icon">📢</span>
+                            <span class="cb-nav-icon"><i class="bi bi-megaphone"></i></span>
                             <span class="cb-nav-label">Wanted Books</span>
                         </a>
                     </li>
@@ -59,49 +60,49 @@
                         <li>
                             <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "active" : "")" 
                                asp-controller="Dashboard" asp-action="Index" title="Dashboard">
-                                <span class="cb-nav-icon">📊</span>
+                                <span class="cb-nav-icon"><i class="bi bi-speedometer2"></i></span>
                                 <span class="cb-nav-label">Dashboard</span>
                             </a>
                         </li>
                         <li>
                             <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Books" && ViewContext.RouteData.Values["action"]?.ToString() == "MyBooks" ? "active" : "")" 
                                asp-controller="Books" asp-action="MyBooks" title="My Book Listings">
-                                <span class="cb-nav-icon">📖</span>
+                                <span class="cb-nav-icon"><i class="bi bi-journal-bookmark"></i></span>
                                 <span class="cb-nav-label">My Books</span>
                             </a>
                         </li>
                         <li>
                             <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Requests" && ViewContext.RouteData.Values["action"]?.ToString() == "Received" ? "active" : "")" 
                                asp-controller="Requests" asp-action="Received" title="Incoming Requests">
-                                <span class="cb-nav-icon">📥</span>
+                                <span class="cb-nav-icon"><i class="bi bi-inbox"></i></span>
                                 <span class="cb-nav-label">Incoming Requests</span>
                             </a>
                         </li>
                         <li>
                             <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Requests" && ViewContext.RouteData.Values["action"]?.ToString() == "Sent" ? "active" : "")" 
                                asp-controller="Requests" asp-action="Sent" title="Sent Requests">
-                                <span class="cb-nav-icon">📤</span>
+                                <span class="cb-nav-icon"><i class="bi bi-send"></i></span>
                                 <span class="cb-nav-label">Sent Requests</span>
                             </a>
                         </li>
                         <li>
                             <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "History" ? "active" : "")" 
                                asp-controller="History" asp-action="Index" title="Exchange History">
-                                <span class="cb-nav-icon">📜</span>
+                                <span class="cb-nav-icon"><i class="bi bi-clock-history"></i></span>
                                 <span class="cb-nav-label">Exchange History</span>
                             </a>
                         </li>
                         <li>
                             <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Wishlist" ? "active" : "")" 
                                asp-controller="Wishlist" asp-action="Index" title="Saved Wishlist">
-                                <span class="cb-nav-icon">💖</span>
+                                <span class="cb-nav-icon"><i class="bi bi-heart-fill"></i></span>
                                 <span class="cb-nav-label">Wishlist</span>
                             </a>
                         </li>
                         <li>
                             <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Messages" ? "active" : "")" 
                                asp-controller="Messages" asp-action="Index" title="Direct Messaging">
-                                <span class="cb-nav-icon">💬</span>
+                                <span class="cb-nav-icon"><i class="bi bi-chat-dots"></i></span>
                                 <span class="cb-nav-label">Messages</span>
                             </a>
                         </li>
@@ -115,7 +116,7 @@
                             <li>
                                 <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Admin" ? "active" : "")" 
                                    asp-controller="Admin" asp-action="Index" title="Admin Portal">
-                                    <span class="cb-nav-icon" style="background: rgba(245, 158, 11, 0.15); color: #b45309;">🛡️</span>
+                                    <span class="cb-nav-icon" style="background: rgba(245, 158, 11, 0.15); color: #b45309;"><i class="bi bi-shield-check"></i></span>
                                     <span class="cb-nav-label text-warning fw-bold">Admin Portal</span>
                                     <span class="cb-nav-badge badge bg-warning text-dark">Panel</span>
                                 </a>
@@ -132,21 +133,21 @@
                         <li>
                             <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Profile" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")" 
                                asp-controller="Profile" asp-action="Index" title="My Profile">
-                                <span class="cb-nav-icon">👤</span>
+                                <span class="cb-nav-icon"><i class="bi bi-person"></i></span>
                                 <span class="cb-nav-label">My Profile</span>
                             </a>
                         </li>
                         <li>
                             <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Profile" && ViewContext.RouteData.Values["action"]?.ToString() == "Edit" ? "active" : "")" 
                                asp-controller="Profile" asp-action="Edit" title="Edit Profile">
-                                <span class="cb-nav-icon">⚙️</span>
+                                <span class="cb-nav-icon"><i class="bi bi-gear"></i></span>
                                 <span class="cb-nav-label">Edit Profile</span>
                             </a>
                         </li>
                         <li>
                             <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" ? "active" : "")" 
                                asp-controller="Reports" asp-action="Create" title="Submit Report">
-                                <span class="cb-nav-icon">⚠️</span>
+                                <span class="cb-nav-icon"><i class="bi bi-exclamation-triangle"></i></span>
                                 <span class="cb-nav-label">Report Issue</span>
                             </a>
                         </li>
@@ -156,14 +157,14 @@
                         <li>
                             <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Account" && ViewContext.RouteData.Values["action"]?.ToString() == "Login" ? "active" : "")" 
                                asp-controller="Account" asp-action="Login" title="Sign In">
-                                <span class="cb-nav-icon">🔑</span>
+                                <span class="cb-nav-icon"><i class="bi bi-key"></i></span>
                                 <span class="cb-nav-label">Sign In</span>
                             </a>
                         </li>
                         <li>
                             <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Account" && ViewContext.RouteData.Values["action"]?.ToString() == "Register" ? "active" : "")" 
                                asp-controller="Account" asp-action="Register" title="Register Account">
-                                <span class="cb-nav-icon">✨</span>
+                                <span class="cb-nav-icon"><i class="bi bi-person-plus"></i></span>
                                 <span class="cb-nav-label">Register</span>
                             </a>
                         </li>
@@ -195,7 +196,7 @@
                         <form asp-controller="Account" asp-action="Logout" method="post" class="m-0 p-0">
                             @Html.AntiForgeryToken()
                             <button type="submit" class="cb-icon-btn" title="Sign Out" style="width: 34px; height: 34px; font-size: 0.85rem;">
-                                🚪
+                                <i class="bi bi-box-arrow-right"></i>
                             </button>
                         </form>
                     </div>
@@ -223,9 +224,9 @@
                 <div class="cb-topbar-left">
                     @if (hideSidebar)
                     {
-                        <!-- Brand logo in topbar for fullwidth landing page -->
+                        <!-- Brand logo in topbar for fullwidth pages -->
                         <a class="cb-brand-link" asp-controller="Home" asp-action="Index">
-                            <span class="cb-brand-icon">🎓</span>
+                            <span class="cb-brand-icon text-primary"><i class="bi bi-mortarboard"></i></span>
                             <span class="cb-brand-text">CampusBook</span>
                         </a>
                         <nav class="d-none d-md-flex align-items-center gap-3 ms-4">
@@ -236,7 +237,7 @@
                     else
                     {
                         <button type="button" id="cbMobileSidebarToggle" class="cb-mobile-toggle" aria-label="Open Sidebar Menu">
-                            ☰
+                            <i class="bi bi-list"></i>
                         </button>
                         <h1 class="cb-page-header-title d-none d-sm-block">
                             @(ViewData["Title"] ?? "CampusBook")
@@ -248,14 +249,14 @@
                     @if (User.Identity?.IsAuthenticated == true)
                     {
                         <!-- Quick Action: Publish Book -->
-                        <a asp-controller="Books" asp-action="Create" class="btn btn-primary btn-sm d-none d-md-inline-flex">
-                            <span>+</span>
+                        <a asp-controller="Books" asp-action="Create" class="btn btn-primary btn-sm d-none d-md-inline-flex align-items-center gap-1">
+                            <i class="bi bi-plus-lg"></i>
                             <span>Publish Book</span>
                         </a>
 
                         <!-- Notifications Bell Pill -->
                         <a asp-controller="Notifications" asp-action="Index" class="cb-icon-btn" title="Notifications">
-                            <span>🔔</span>
+                            <i class="bi bi-bell"></i>
                         </a>
 
                         <!-- User Profile Dropdown -->
@@ -270,7 +271,7 @@
                             <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="topbarUserDropdown">
                                 @if (User.IsInRole("Admin"))
                                 {
-                                    <li><a class="dropdown-item fw-bold text-warning" asp-controller="Admin" asp-action="Index">🛡️ Admin Portal</a></li>
+                                    <li><a class="dropdown-item fw-bold text-warning" asp-controller="Admin" asp-action="Index"><i class="bi bi-shield-check me-2"></i>Admin Portal</a></li>
                                     <li><hr class="dropdown-divider"></li>
                                 }
                                 <li><a class="dropdown-item" asp-controller="Profile" asp-action="Index">My Profile</a></li>

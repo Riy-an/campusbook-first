@@ -11,6 +11,7 @@ public static class UrlRewrite
         public const string ForgotPassword = "forgot-password";
         public const string ResetPassword = "reset-password";
         public const string AccessDenied = "access-denied";
+        public const string Appeal = "account/appeal";
     }
 
     public static class Profile
@@ -126,6 +127,14 @@ public static class UrlRewrite
         public const string Permissions = "admin/permissions";
         public const string PermissionAssignGroup = "admin/permissions/assign-group";
         public const string PermissionDirectOverride = "admin/permissions/direct-override";
+        public const string PermissionCreateRole = "admin/permissions/create-role";
+        public const string PermissionEditRole = "admin/permissions/edit-role/{id}";
+        public const string PermissionDeleteRole = "admin/permissions/delete-role/{id}";
+        public const string PermissionSaveUserAccess = "admin/permissions/save-user-access";
+        public const string PermissionEditUser = "admin/permissions/user/{id}";
+        public const string Appeals = "admin/appeals";
+        public const string AppealApprove = "admin/appeals/approve/{id}";
+        public const string AppealReject = "admin/appeals/reject/{id}";
     }
 }
 

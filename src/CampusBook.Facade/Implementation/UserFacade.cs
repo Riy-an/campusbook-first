@@ -121,16 +121,53 @@ public class UserFacade : IUserFacade
         }
 
         var user = await _userRepository.GetByEmailAsync(email);
-        if (user == null || !user.IsActive)
+        if (user == null)
         {
             return ServiceResult<User>.Fail("Invalid email or password.");
         }
 
-        // Verify hashed password
+        // Verify hashed password first so restriction status is only revealed to the account owner
         var verificationResult = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
         if (verificationResult == PasswordVerificationResult.Failed)
         {
             return ServiceResult<User>.Fail("Invalid email or password.");
+        }
+
+        if (!user.IsActive)
+        {
+            var reason = string.IsNullOrWhiteSpace(user.SuspensionReason)
+                ? "Your account has been restricted by the CampusBook moderation system."
+                : user.SuspensionReason;
+            return ServiceResult<User>.FailRestricted(
+                "Your account has been restricted and cannot sign in at this time.",
+                reason);
+        }
+
+        return ServiceResult<User>.Ok(user);
+    }
+
+    public async Task<ServiceResult<User>> ValidateRestrictedAccountAsync(string email, string password)
+    {
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        {
+            return ServiceResult<User>.Fail("Email and password are required to verify your identity.");
+        }
+
+        var user = await _userRepository.GetByEmailAsync(email);
+        if (user == null)
+        {
+            return ServiceResult<User>.Fail("Invalid email or password.");
+        }
+
+        var verificationResult = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
+        if (verificationResult == PasswordVerificationResult.Failed)
+        {
+            return ServiceResult<User>.Fail("Invalid email or password.");
+        }
+
+        if (user.IsActive)
+        {
+            return ServiceResult<User>.Fail("Your account is currently active and not restricted. You can sign in normally.");
         }
 
         return ServiceResult<User>.Ok(user);

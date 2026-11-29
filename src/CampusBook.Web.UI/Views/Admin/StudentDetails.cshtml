@@ -24,7 +24,7 @@
                     }
                     else
                     {
-                        <div class="rounded-circle bg-light d-flex align-items-center justify-content-center border" style="width: 70px; height: 70px; font-size: 2rem;">🎓</div>
+                        <div class="rounded-circle bg-light d-flex align-items-center justify-content-center border" style="width: 70px; height: 70px; font-size: 2rem;"><i class="bi bi-mortarboard"></i></div>
                     }
                     <div>
                         <h4 class="h5 fw-bold mb-1">@Model.User.FullName</h4>
@@ -145,7 +145,7 @@
                             <textarea name="reason" class="form-control form-control-sm" rows="2" placeholder="Specify violation, abusive behavior, or suspicious activity..." required></textarea>
                         </div>
                         <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to suspend this account? Access will be cut off immediately.');">
-                            🚫 Suspend Student Account
+                            <i class="bi bi-slash-circle"></i> Suspend Student Account
                         </button>
                     </form>
                 }
@@ -157,7 +157,7 @@
                     <form asp-action="ReactivateStudent" asp-route-id="@Model.User.UserId" method="post">
                         @Html.AntiForgeryToken()
                         <button type="submit" class="btn btn-sm btn-success" onclick="return confirm('Reactivate this student account?');">
-                            ✅ Reactivate Student Account
+                            <i class="bi bi-check-circle"></i> Reactivate Student Account
                         </button>
                     </form>
                 }

@@ -33,7 +33,9 @@ public class User
     public virtual ICollection<UserPermission> UserPermissions { get; set; } = new List<UserPermission>();
     public virtual ICollection<AuditLog> AuditLogs { get; set; } = new List<AuditLog>();
     public virtual ICollection<Report> ReportsSubmitted { get; set; } = new List<Report>();
+    public virtual ICollection<Report> ReportsReceived { get; set; } = new List<Report>();
     public virtual ICollection<Report> ReportsAssigned { get; set; } = new List<Report>();
+    public virtual ICollection<AccountAppeal> AccountAppeals { get; set; } = new List<AccountAppeal>();
     public virtual ICollection<ExchangeReview> ReviewsGiven { get; set; } = new List<ExchangeReview>();
     public virtual ICollection<ExchangeReview> ReviewsReceived { get; set; } = new List<ExchangeReview>();
 }

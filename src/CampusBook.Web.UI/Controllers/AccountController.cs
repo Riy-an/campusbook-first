@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CampusBook.Facade.Interface;
 using CampusBook.Facade.Services;
 using CampusBook.Facade.ViewModels.Account;
+using CampusBook.Facade.ViewModels.Admin;
 using CampusBook.Framework;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -13,15 +14,18 @@ namespace CampusBook.Web.UI.Controllers;
 public class AccountController : Controller
 {
     private readonly IUserFacade _userFacade;
+    private readonly IAdminFacade _adminFacade;
     private readonly IEmailSender _emailSender;
     private readonly ILogger<AccountController> _logger;
 
     public AccountController(
         IUserFacade userFacade,
+        IAdminFacade adminFacade,
         IEmailSender emailSender,
         ILogger<AccountController> logger)
     {
         _userFacade = userFacade;
+        _adminFacade = adminFacade;
         _emailSender = emailSender;
         _logger = logger;
     }
@@ -53,6 +57,14 @@ public class AccountController : Controller
         var result = await _userFacade.ValidateLoginAsync(model.Email, model.Password);
         if (!result.Success || result.Data == null)
         {
+            if (result.IsAccountRestricted)
+            {
+                ViewBag.IsRestricted = true;
+                ViewBag.RestrictionReason = result.RestrictionReason;
+                ViewBag.RestrictedEmail = model.Email;
+                return View(model);
+            }
+
             ModelState.AddModelError(string.Empty, result.ErrorMessage ?? "Invalid login credentials.");
             return View(model);
         }
@@ -228,6 +240,47 @@ public class AccountController : Controller
         }
 
         TempData["SuccessMessage"] = "Password has been successfully updated. You may now log in.";
+        return RedirectToAction(nameof(Login));
+    }
+
+    [HttpGet]
+    [Route(UrlRewrite.Account.Appeal)]
+    [AllowAnonymous]
+    public IActionResult Appeal(string? email = null, string? reason = null)
+    {
+        return View(new SubmitAppealViewModel
+        {
+            Email = email ?? string.Empty,
+            RestrictionReason = reason
+        });
+    }
+
+    [HttpPost]
+    [Route(UrlRewrite.Account.Appeal)]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Appeal(SubmitAppealViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var authResult = await _userFacade.ValidateRestrictedAccountAsync(model.Email, model.Password);
+        if (!authResult.Success || authResult.Data == null)
+        {
+            ModelState.AddModelError(string.Empty, authResult.ErrorMessage ?? "Unable to verify your restricted account.");
+            return View(model);
+        }
+
+        var appealResult = await _adminFacade.SubmitAppealAsync(authResult.Data.UserId, model.Description);
+        if (!appealResult.Success)
+        {
+            ModelState.AddModelError(string.Empty, appealResult.ErrorMessage ?? "Could not submit appeal.");
+            return View(model);
+        }
+
+        TempData["SuccessMessage"] = "Your account appeal has been submitted to the administrator for review. Once approved, you will be able to sign in again.";
         return RedirectToAction(nameof(Login));
     }
 

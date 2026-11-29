@@ -1,0 +1,129 @@
+@model CampusBook.Facade.ViewModels.Admin.AppealListViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Account Restriction Appeals";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 pb-2 border-bottom">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Account Restriction Appeals</h2>
+        <p class="text-muted small mb-0">Review appeals from restricted students (including 3-report auto-restrictions) and approve or reject reactivation requests.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Appeals" class="btn btn-sm @(Model.StatusFilter == null ? "btn-primary" : "btn-neu")">
+            All (@(Model.PendingCount + Model.ApprovedCount + Model.RejectedCount))
+        </a>
+        <a asp-action="Appeals" asp-route-status="@CampusBook.Entities.AppealStatus.Pending"
+           class="btn btn-sm @(Model.StatusFilter == CampusBook.Entities.AppealStatus.Pending ? "btn-primary" : "btn-neu")">
+            Pending (@Model.PendingCount)
+        </a>
+        <a asp-action="Appeals" asp-route-status="@CampusBook.Entities.AppealStatus.Approved"
+           class="btn btn-sm @(Model.StatusFilter == CampusBook.Entities.AppealStatus.Approved ? "btn-primary" : "btn-neu")">
+            Approved (@Model.ApprovedCount)
+        </a>
+        <a asp-action="Appeals" asp-route-status="@CampusBook.Entities.AppealStatus.Rejected"
+           class="btn btn-sm @(Model.StatusFilter == CampusBook.Entities.AppealStatus.Rejected ? "btn-primary" : "btn-neu")">
+            Rejected (@Model.RejectedCount)
+        </a>
+    </div>
+</div>
+
+@if (!Model.Appeals.Any())
+{
+    <div class="neu-card p-5 text-center text-muted">
+        <div class="fs-1 mb-2"><i class="bi bi-envelope-exclamation"></i></div>
+        <h5 class="fw-bold text-dark">No Appeals Found</h5>
+        <p class="small mb-0">There are currently no account restriction appeals matching the selected filter.</p>
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var appeal in Model.Appeals)
+        {
+            <div class="neu-card p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 border-bottom pb-3 mb-3">
+                    <div>
+                        <h5 class="h6 fw-bold mb-1">
+                            @appeal.User.FullName
+                            <span class="text-muted fw-normal small">(@appeal.User.Email &bull; ID: @appeal.User.StudentId)</span>
+                        </h5>
+                        <div class="small text-muted">
+                            Submitted on @appeal.CreatedAt.ToString("MMM dd, yyyy HH:mm") UTC
+                            &bull;
+                            <a asp-action="StudentDetails" asp-route-id="@appeal.UserId" class="text-decoration-none">View Student Profile</a>
+                        </div>
+                    </div>
+                    <div>
+                        @if (appeal.Status == CampusBook.Entities.AppealStatus.Pending)
+                        {
+                            <span class="badge bg-warning text-dark px-3 py-2"><i class="bi bi-hourglass-split"></i> Pending Review</span>
+                        }
+                        else if (appeal.Status == CampusBook.Entities.AppealStatus.Approved)
+                        {
+                            <span class="badge bg-success px-3 py-2"><i class="bi bi-check-circle"></i> Approved</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger px-3 py-2"><i class="bi bi-x-circle"></i> Rejected</span>
+                        }
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(appeal.RestrictionReason))
+                {
+                    <div class="alert alert-danger py-2 px-3 small mb-3">
+                        <strong>Restriction Reason:</strong> @appeal.RestrictionReason
+                    </div>
+                }
+
+                <div class="p-3 rounded-3 border mb-3" style="background: var(--cb-surface-alt);">
+                    <div class="small fw-bold text-secondary mb-1">Student's Appeal Explanation:</div>
+                    <p class="small mb-0" style="white-space: pre-wrap;">@appeal.Description</p>
+                </div>
+
+                @if (appeal.Status == CampusBook.Entities.AppealStatus.Pending)
+                {
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <form asp-action="ApproveAppeal" asp-route-id="@appeal.AppealId" method="post" class="p-3 rounded-3 border bg-white bg-opacity-50">
+                                @Html.AntiForgeryToken()
+                                <label class="form-label small fw-bold text-success">Approve &amp; Restore Account</label>
+                                <input type="text" name="adminNotes" class="form-control form-control-sm mb-2" placeholder="Optional approval notes..." />
+                                <button type="submit" class="btn btn-success btn-sm w-100"
+                                        onclick="return confirm('Approve this appeal and restore access for @appeal.User.Email?');">
+                                    <i class="bi bi-check-circle"></i> Approve Appeal &amp; Unrestrict Account
+                                </button>
+                            </form>
+                        </div>
+                        <div class="col-md-6">
+                            <form asp-action="RejectAppeal" asp-route-id="@appeal.AppealId" method="post" class="p-3 rounded-3 border bg-white bg-opacity-50">
+                                @Html.AntiForgeryToken()
+                                <label class="form-label small fw-bold text-danger">Reject Appeal</label>
+                                <input type="text" name="adminNotes" class="form-control form-control-sm mb-2" placeholder="Reason for rejecting appeal (required)..." required />
+                                <button type="submit" class="btn btn-danger btn-sm w-100"
+                                        onclick="return confirm('Reject this appeal? The account will remain restricted.');">
+                                    <i class="bi bi-x-circle"></i> Reject Appeal
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="small text-muted">
+                        <strong>Reviewed by:</strong> @(appeal.ReviewedByAdmin?.FullName ?? "Administrator")
+                        @if (appeal.ReviewedAt.HasValue)
+                        {
+                            <span> on @appeal.ReviewedAt.Value.ToString("MMM dd, yyyy HH:mm") UTC</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(appeal.AdminNotes))
+                        {
+                            <div class="mt-1"><strong>Admin Notes:</strong> @appeal.AdminNotes</div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}

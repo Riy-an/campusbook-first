@@ -10,10 +10,12 @@ namespace CampusBook.Web.UI.Controllers;
 public class DashboardController : Controller
 {
     private readonly IDashboardFacade _dashboardFacade;
+    private readonly IAdminFacade _adminFacade;
 
-    public DashboardController(IDashboardFacade dashboardFacade)
+    public DashboardController(IDashboardFacade dashboardFacade, IAdminFacade adminFacade)
     {
         _dashboardFacade = dashboardFacade;
+        _adminFacade = adminFacade;
     }
 
     [HttpGet]
@@ -27,6 +29,7 @@ public class DashboardController : Controller
         }
 
         var dashboardData = await _dashboardFacade.GetDashboardDataAsync(userId);
+        dashboardData.ActiveReportCount = await _adminFacade.GetActiveReportCountForUserAsync(userId);
         return View(dashboardData);
     }
 }

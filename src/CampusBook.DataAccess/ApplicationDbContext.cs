@@ -29,6 +29,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<UserPermission> UserPermissions => Set<UserPermission>();
     public DbSet<Course> Courses => Set<Course>();
     public DbSet<Report> Reports => Set<Report>();
+    public DbSet<AccountAppeal> AccountAppeals => Set<AccountAppeal>();
     public DbSet<ExchangeReview> ExchangeReviews => Set<ExchangeReview>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
@@ -411,13 +412,38 @@ public class ApplicationDbContext : DbContext
             entity.Property(r => r.ResolutionNotes).HasMaxLength(2000);
             entity.HasIndex(r => r.Status);
             entity.HasIndex(r => new { r.TargetType, r.TargetId });
+            entity.HasIndex(r => r.ReportedUserId);
             entity.HasOne(r => r.Reporter)
                 .WithMany(u => u.ReportsSubmitted)
                 .HasForeignKey(r => r.ReporterId)
                 .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(r => r.ReportedUser)
+                .WithMany(u => u.ReportsReceived)
+                .HasForeignKey(r => r.ReportedUserId)
+                .OnDelete(DeleteBehavior.Restrict);
             entity.HasOne(r => r.AssignedAdmin)
                 .WithMany(u => u.ReportsAssigned)
                 .HasForeignKey(r => r.AssignedAdminId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // AccountAppeal configuration
+        modelBuilder.Entity<AccountAppeal>(entity =>
+        {
+            entity.ToTable("AccountAppeals");
+            entity.HasKey(a => a.AppealId);
+            entity.Property(a => a.RestrictionReason).HasMaxLength(1000);
+            entity.Property(a => a.Description).IsRequired().HasMaxLength(2000);
+            entity.Property(a => a.AdminNotes).HasMaxLength(1000);
+            entity.HasIndex(a => a.Status);
+            entity.HasIndex(a => a.UserId);
+            entity.HasOne(a => a.User)
+                .WithMany(u => u.AccountAppeals)
+                .HasForeignKey(a => a.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(a => a.ReviewedByAdmin)
+                .WithMany()
+                .HasForeignKey(a => a.ReviewedByAdminId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 

@@ -8,18 +8,18 @@
     <div class="neu-card p-3 mb-4">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pb-3 border-bottom mb-3">
             <div class="d-flex align-items-center gap-2">
-                <span class="fs-4">🛡️</span>
+                <span class="fs-4 text-primary"><i class="bi bi-shield-check"></i></span>
                 <div>
                     <h2 class="h5 fw-bold mb-0">System Administration Center</h2>
-                    <span class="text-muted small">Governance, content moderation & security oversight</span>
+                    <span class="text-muted small">Governance, content moderation &amp; security oversight</span>
                 </div>
             </div>
             <div class="d-flex gap-2">
                 <a asp-controller="Admin" asp-action="Analytics" class="btn btn-neu btn-sm">
-                    📈 Analytics
+                    <i class="bi bi-graph-up me-1"></i> Analytics
                 </a>
                 <a asp-controller="Admin" asp-action="AuditLogs" class="btn btn-neu btn-sm">
-                    📜 Audit Trail
+                    <i class="bi bi-file-earmark-lock me-1"></i> Audit Trail
                 </a>
             </div>
         </div>
@@ -28,51 +28,55 @@
         <div class="d-flex gap-2 overflow-auto pb-1" style="scrollbar-width: thin;">
             <a asp-controller="Admin" asp-action="Index" 
                class="btn btn-sm @(currentAction == "Index" ? "btn-primary" : "btn-neu")" style="white-space: nowrap;">
-                📊 Dashboard
+                <i class="bi bi-speedometer2 me-1"></i> Dashboard
             </a>
             <a asp-controller="Admin" asp-action="Students" 
                class="btn btn-sm @(currentAction.StartsWith("Student") ? "btn-primary" : "btn-neu")" style="white-space: nowrap;">
-                👨‍🎓 Students
+                <i class="bi bi-people me-1"></i> Students
             </a>
             <a asp-controller="Admin" asp-action="Books" 
                class="btn btn-sm @(currentAction.StartsWith("Book") ? "btn-primary" : "btn-neu")" style="white-space: nowrap;">
-                📚 Book Listings
+                <i class="bi bi-book me-1"></i> Book Listings
             </a>
             <a asp-controller="Admin" asp-action="Categories" 
                class="btn btn-sm @(currentAction.Contains("Categor") ? "btn-primary" : "btn-neu")" style="white-space: nowrap;">
-                🏷️ Categories
+                <i class="bi bi-tags me-1"></i> Categories
             </a>
             <a asp-controller="Admin" asp-action="Departments" 
                class="btn btn-sm @(currentAction.Contains("Department") ? "btn-primary" : "btn-neu")" style="white-space: nowrap;">
-                🏛️ Departments
+                <i class="bi bi-building me-1"></i> Departments
             </a>
             <a asp-controller="Admin" asp-action="Courses" 
                class="btn btn-sm @(currentAction.Contains("Course") ? "btn-primary" : "btn-neu")" style="white-space: nowrap;">
-                📖 Courses
+                <i class="bi bi-journal-text me-1"></i> Courses
             </a>
             <a asp-controller="Admin" asp-action="Requests" 
                class="btn btn-sm @(currentAction.Contains("Request") || currentAction == "Exchanges" ? "btn-primary" : "btn-neu")" style="white-space: nowrap;">
-                🔄 Requests & Trades
+                <i class="bi bi-arrow-left-right me-1"></i> Requests &amp; Trades
             </a>
             <a asp-controller="Admin" asp-action="Reports" 
                class="btn btn-sm @(currentAction.Contains("Report") ? "btn-primary" : "btn-neu")" style="white-space: nowrap;">
-                ⚠️ Reports & Flags
+                <i class="bi bi-exclamation-triangle me-1"></i> Reports &amp; Flags
+            </a>
+            <a asp-controller="Admin" asp-action="Appeals" 
+               class="btn btn-sm @(currentAction.Contains("Appeal") ? "btn-primary" : "btn-neu")" style="white-space: nowrap;">
+                <i class="bi bi-envelope-exclamation me-1"></i> Appeals
             </a>
             <a asp-controller="Admin" asp-action="Reviews" 
                class="btn btn-sm @(currentAction.Contains("Review") ? "btn-primary" : "btn-neu")" style="white-space: nowrap;">
-                ⭐ Reviews
+                <i class="bi bi-star me-1"></i> Reviews
             </a>
             <a asp-controller="Admin" asp-action="Analytics" 
                class="btn btn-sm @(currentAction == "Analytics" ? "btn-primary" : "btn-neu")" style="white-space: nowrap;">
-                📈 Analytics & CSV
+                <i class="bi bi-graph-up me-1"></i> Analytics &amp; CSV
             </a>
             <a asp-controller="Admin" asp-action="AuditLogs" 
                class="btn btn-sm @(currentAction == "AuditLogs" ? "btn-primary" : "btn-neu")" style="white-space: nowrap;">
-                📜 Security Logs
+                <i class="bi bi-file-earmark-lock me-1"></i> Security Logs
             </a>
             <a asp-controller="Admin" asp-action="Permissions" 
-               class="btn btn-sm @(currentAction == "Permissions" ? "btn-primary" : "btn-neu")" style="white-space: nowrap;">
-                🔑 Permissions
+               class="btn btn-sm @(currentAction.Contains("Permission") || currentAction.Contains("Role") || currentAction.Contains("UserAccess") ? "btn-primary" : "btn-neu")" style="white-space: nowrap;">
+                <i class="bi bi-key me-1"></i> Permissions
             </a>
         </div>
     </div>

@@ -10,8 +10,8 @@
         <p class="text-muted small mb-0">System metrics, real-time activity, and campus operations.</p>
     </div>
     <div class="d-flex gap-2">
-        <a asp-action="Analytics" class="btn btn-neu btn-sm">Full Analytics 📈</a>
-        <a asp-action="AuditLogs" class="btn btn-neu btn-sm">Security Audit 📜</a>
+        <a asp-action="Analytics" class="btn btn-neu btn-sm">Full Analytics <i class="bi bi-graph-up"></i></a>
+        <a asp-action="AuditLogs" class="btn btn-neu btn-sm">Security Audit <i class="bi bi-clock-history"></i></a>
     </div>
 </div>
 
@@ -24,7 +24,7 @@
                 <div class="stat-number text-primary">@Model.TotalStudents</div>
                 <div class="small mt-1 text-muted">@Model.ActiveStudents Active &bull; <span class="badge bg-warning text-dark">@Model.PendingVerificationStudents Pending</span></div>
             </div>
-            <div class="stat-icon-wrapper text-primary">👨‍🎓</div>
+            <div class="stat-icon-wrapper text-primary"><i class="bi bi-mortarboard"></i></div>
         </div>
     </div>
     <div class="col">
@@ -34,7 +34,7 @@
                 <div class="stat-number text-success">@Model.TotalBooks</div>
                 <div class="small mt-1 text-muted">@Model.AvailableBooks Available &bull; @Model.ReservedBooks Reserved</div>
             </div>
-            <div class="stat-icon-wrapper text-success">📚</div>
+            <div class="stat-icon-wrapper text-success"><i class="bi bi-book"></i></div>
         </div>
     </div>
     <div class="col">
@@ -44,7 +44,7 @@
                 <div class="stat-number text-info">@(Model.CompletedSales + Model.CompletedExchanges)</div>
                 <div class="small mt-1 text-muted">@Model.CompletedSales Sales &bull; @Model.CompletedExchanges Exchanges</div>
             </div>
-            <div class="stat-icon-wrapper text-info">🤝</div>
+            <div class="stat-icon-wrapper text-info"><i class="bi bi-arrow-left-right"></i></div>
         </div>
     </div>
     <div class="col">
@@ -54,7 +54,7 @@
                 <div class="stat-number text-danger">@Model.TotalReports</div>
                 <div class="small mt-1 text-muted"><span class="badge bg-danger-subtle text-danger">@Model.PendingReports Pending</span></div>
             </div>
-            <div class="stat-icon-wrapper text-danger">⚠️</div>
+            <div class="stat-icon-wrapper text-danger"><i class="bi bi-exclamation-triangle"></i></div>
         </div>
     </div>
 </div>

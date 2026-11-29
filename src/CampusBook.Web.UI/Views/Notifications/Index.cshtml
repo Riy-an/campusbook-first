@@ -5,7 +5,7 @@
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h1 class="h3 fw-bold mb-1">Notifications 🔔</h1>
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-bell me-2 text-primary"></i>Notifications</h1>
         <p class="text-muted small mb-0">Stay updated on your book requests, exchange handovers, and wanted-book matches.</p>
     </div>
     @if (Model.UnreadCount > 0)
@@ -13,7 +13,7 @@
         <form asp-action="MarkAllAsRead" method="post">
             @Html.AntiForgeryToken()
             <button type="submit" class="btn btn-outline-secondary btn-sm">
-                ✓ Mark all as read
+                <i class="bi bi-check2-all me-1"></i> Mark all as read
             </button>
         </form>
     }
@@ -23,7 +23,7 @@
 {
     <div class="card card-campus text-center py-5 border-0 shadow-sm">
         <div class="card-body">
-            <span class="fs-1 d-inline-block mb-2">🔕</span>
+            <span class="fs-1 d-inline-block mb-2 text-muted"><i class="bi bi-bell-slash"></i></span>
             <h2 class="h5 fw-bold mb-2">No Notifications Yet</h2>
             <p class="text-muted small mb-0">When students request your books, accept trades, or message you, updates will appear here.</p>
         </div>
@@ -35,20 +35,19 @@ else
         <div class="list-group list-group-flush">
             @foreach (var n in Model.Notifications)
             {
+                var iconClass = n.Type switch {
+                    NotificationType.RequestReceived => "bi-inbox text-primary",
+                    NotificationType.RequestAccepted => "bi-check-circle text-success",
+                    NotificationType.RequestRejected => "bi-x-circle text-danger",
+                    NotificationType.RequestCancelled => "bi-exclamation-triangle text-warning",
+                    NotificationType.BookUnavailable => "bi-hourglass-split text-secondary",
+                    NotificationType.ExchangeCompleted => "bi-arrow-left-right text-success",
+                    NotificationType.WantedBookMatch => "bi-book text-info",
+                    _ => "bi-bell text-primary"
+                };
                 <div class="list-group-item p-3 d-flex justify-content-between align-items-center gap-3 @(!n.IsRead ? "bg-light" : "")">
                     <div class="d-flex align-items-center gap-3 flex-grow-1">
-                        <span class="fs-3">
-                            @(n.Type switch {
-                                NotificationType.RequestReceived => "📥",
-                                NotificationType.RequestAccepted => "🎉",
-                                NotificationType.RequestRejected => "❌",
-                                NotificationType.RequestCancelled => "⚠️",
-                                NotificationType.BookUnavailable => "⏳",
-                                NotificationType.ExchangeCompleted => "🤝",
-                                NotificationType.WantedBookMatch => "📚",
-                                _ => "🔔"
-                            })
-                        </span>
+                        <span class="fs-4"><i class="bi @iconClass"></i></span>
                         <div>
                             <div class="d-flex align-items-center gap-2 mb-1">
                                 <h2 class="h6 fw-bold mb-0 @(!n.IsRead ? "text-primary" : "text-dark")">@n.Title</h2>
@@ -76,7 +75,7 @@ else
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
                                 <button type="submit" class="btn btn-sm btn-light border" title="Mark as read">
-                                    ✓
+                                    <i class="bi bi-check-lg"></i>
                                 </button>
                             </form>
                         }

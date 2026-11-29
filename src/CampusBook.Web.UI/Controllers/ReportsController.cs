@@ -26,14 +26,19 @@ public class ReportsController : Controller
 
     [HttpGet]
     [Route(UrlRewrite.Reports.Create)]
-    public IActionResult Create(ReportTargetType targetType, int targetId, string? targetTitle = null, string? returnUrl = null)
+    public async Task<IActionResult> Create(ReportTargetType? targetType = null, int? targetId = null, string? targetTitle = null, string? returnUrl = null)
     {
+        var userId = GetCurrentUserId();
+        var resolvedType = targetType ?? ReportTargetType.User;
+        var resolvedId = targetId ?? 0;
+
         var model = new CreateReportViewModel
         {
-            TargetType = targetType,
-            TargetId = targetId,
-            TargetTitle = targetTitle ?? $"Item #{targetId}",
-            ReturnUrl = returnUrl
+            TargetType = resolvedType,
+            TargetId = resolvedId,
+            TargetTitle = resolvedId > 0 ? (targetTitle ?? $"User #{resolvedId}") : string.Empty,
+            ReturnUrl = returnUrl,
+            AvailableUsers = resolvedId <= 0 ? await _adminFacade.GetReportableUsersAsync(userId) : new List<ReportableUserOption>()
         };
 
         return View(model);
@@ -45,8 +50,18 @@ public class ReportsController : Controller
     public async Task<IActionResult> Create(CreateReportViewModel model)
     {
         var userId = GetCurrentUserId();
+
+        if (model.TargetId <= 0)
+        {
+            ModelState.AddModelError(nameof(model.TargetId), "Please select the user you want to report.");
+        }
+
         if (!ModelState.IsValid)
         {
+            if (model.TargetId <= 0 || string.IsNullOrWhiteSpace(model.TargetTitle))
+            {
+                model.AvailableUsers = await _adminFacade.GetReportableUsersAsync(userId);
+            }
             return View(model);
         }
 
@@ -54,16 +69,20 @@ public class ReportsController : Controller
         if (!result.Success)
         {
             ModelState.AddModelError(string.Empty, result.ErrorMessage ?? "Could not submit report.");
+            if (string.IsNullOrWhiteSpace(model.TargetTitle))
+            {
+                model.AvailableUsers = await _adminFacade.GetReportableUsersAsync(userId);
+            }
             return View(model);
         }
 
-        TempData["SuccessMessage"] = "Your report has been submitted for moderation review. Thank you for keeping CampusBook safe.";
+        TempData["SuccessMessage"] = "Your report has been submitted for moderation review. The reported user has been notified.";
 
         if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
         {
             return Redirect(model.ReturnUrl);
         }
 
-        return RedirectToAction("Index", "Home");
+        return RedirectToAction("Index", "Dashboard");
     }
 }

@@ -26,7 +26,7 @@
                 else
                 {
                     <div class="book-cover-placeholder">
-                        <span class="display-3">📖</span>
+                        <span class="display-3"><i class="bi bi-journal-bookmark"></i></span>
                         <span class="text-muted mt-2">No Image Provided</span>
                     </div>
                 }
@@ -67,7 +67,7 @@
                 else if (Model.IsOwner)
                 {
                     <div class="alert alert-info py-2 small mb-2 text-center">
-                        👤 You are the owner of this book listing.
+                        <i class="bi bi-person"></i> You are the owner of this book listing.
                     </div>
                     @if (Model.Status != BookStatus.Reserved && Model.Status != BookStatus.Completed)
                     {
@@ -77,7 +77,7 @@
                 else if (Model.HasActiveRequest)
                 {
                     <div class="alert alert-warning py-2 small mb-2 text-center">
-                        ⏳ You have already submitted an active request for this book.
+                        <i class="bi bi-hourglass-split"></i> You have already submitted an active request for this book.
                     </div>
                     <a asp-controller="Requests" asp-action="Sent" class="btn btn-campus-outline btn-sm">View Sent Requests</a>
                 }
@@ -100,7 +100,14 @@
                         <input type="hidden" name="bookId" value="@Model.BookId" />
                         <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
                         <button type="submit" class="btn @(ViewBag.IsInWishlist == true ? "btn-danger" : "btn-outline-secondary") w-100 py-2 small fw-semibold">
-                            @(ViewBag.IsInWishlist == true ? "💖 Saved in Wishlist (Click to Remove)" : "🤍 Add to Wishlist")
+                            @if (ViewBag.IsInWishlist == true)
+                            {
+                                <i class="bi bi-heart-fill me-1"></i><span>Saved in Wishlist (Click to Remove)</span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-heart me-1"></i><span>Add to Wishlist</span>
+                            }
                         </button>
                     </form>
                 }
@@ -154,15 +161,28 @@
 
             <!-- Owner Information Box -->
             <div class="card bg-white border rounded-3 p-3 mt-4">
-                <div class="d-flex align-items-center justify-content-between">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                     <div>
                         <span class="text-muted small text-uppercase fw-semibold d-block">Book Listed By</span>
                         <h3 class="h6 fw-bold mb-0">@Model.OwnerName</h3>
                         <span class="small text-muted">@Model.OwnerDepartment &bull; @Model.OwnerBatch</span>
                     </div>
-                    <a asp-controller="Profile" asp-action="View" asp-route-id="@Model.OwnerId" class="btn btn-sm btn-outline-secondary">
-                        View Student Profile
-                    </a>
+                    <div class="d-flex align-items-center gap-2">
+                        <a asp-controller="Profile" asp-action="View" asp-route-id="@Model.OwnerId" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-person me-1"></i> View Profile
+                        </a>
+                        @if (Model.IsViewerAuthenticated && !Model.IsOwner)
+                        {
+                            <a asp-controller="Reports" asp-action="Create"
+                               asp-route-targetType="@CampusBook.Entities.ReportTargetType.User"
+                               asp-route-targetId="@Model.OwnerId"
+                               asp-route-targetTitle="@($"{Model.OwnerName} (Listing: {Model.Title})")"
+                               asp-route-returnUrl="@Context.Request.Path"
+                               class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-flag me-1"></i> Report Owner
+                            </a>
+                        }
+                    </div>
                 </div>
             </div>
         </div>

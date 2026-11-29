@@ -5,7 +5,7 @@
 
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
     <div>
-        <h1 class="h3 fw-bold mb-1">Exchange History 📜</h1>
+        <h1 class="h3 fw-bold mb-1">Exchange History <i class="bi bi-clock-history"></i></h1>
         <p class="text-muted small mb-0">Authoritative record of your completed book sales, purchases, and trades on campus.</p>
     </div>
 </div>
@@ -18,7 +18,7 @@
                 <div class="stat-number text-success">@Model.TotalSold</div>
                 <div class="stat-label">Books Sold</div>
             </div>
-            <div class="fs-1 text-muted">🏷️</div>
+            <div class="fs-1 text-muted"><i class="bi bi-tag"></i></div>
         </div>
     </div>
     <div class="col-md-4">
@@ -27,7 +27,7 @@
                 <div class="stat-number text-primary">@Model.TotalPurchased</div>
                 <div class="stat-label">Books Purchased</div>
             </div>
-            <div class="fs-1 text-muted">🛒</div>
+            <div class="fs-1 text-muted"><i class="bi bi-bag-check"></i></div>
         </div>
     </div>
     <div class="col-md-4">
@@ -36,7 +36,7 @@
                 <div class="stat-number text-purple" style="color: #8b5cf6;">@Model.TotalExchanged</div>
                 <div class="stat-label">Books Exchanged</div>
             </div>
-            <div class="fs-1 text-muted">🔄</div>
+            <div class="fs-1 text-muted"><i class="bi bi-arrow-left-right"></i></div>
         </div>
     </div>
 </div>
@@ -63,7 +63,7 @@
 {
     <div class="card card-campus text-center py-5 border-0 shadow-sm">
         <div class="card-body">
-            <span class="fs-1 d-inline-block mb-2">📜</span>
+            <span class="fs-1 d-inline-block mb-2"><i class="bi bi-clock-history"></i></span>
             <h2 class="h5 fw-bold mb-2">No Completed Transactions Found</h2>
             <p class="text-muted small mb-0">When your book requests or listings are accepted and both parties confirm handover, your transaction history will be recorded here.</p>
         </div>
@@ -96,7 +96,7 @@ else
                                     }
                                     else
                                     {
-                                        <div class="bg-light text-muted d-flex align-items-center justify-content-center" style="width: 40px; height: 50px; border-radius: 4px;">📖</div>
+                                        <div class="bg-light text-muted d-flex align-items-center justify-content-center" style="width: 40px; height: 50px; border-radius: 4px;"><i class="bi bi-journal-bookmark"></i></div>
                                     }
                                     <div>
                                         <div class="fw-bold">@t.BookTitle</div>

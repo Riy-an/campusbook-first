@@ -105,6 +105,205 @@ public class PermissionRepository : Repository<Permission>, IPermissionRepositor
             .ToListAsync();
     }
 
+    public async Task<IEnumerable<PermissionGroup>> GetAllGroupsWithPermissionsAsync()
+    {
+        return await _dbContext.PermissionGroups
+            .Include(g => g.GroupMaps)
+                .ThenInclude(gm => gm.Permission)
+            .OrderBy(g => g.PermissionGroupId)
+            .ToListAsync();
+    }
+
+    public async Task<PermissionGroup> CreateGroupAsync(string groupName, string? description, IEnumerable<int> permissionIds)
+    {
+        var now = DateTime.UtcNow;
+        var group = new PermissionGroup
+        {
+            GroupName = groupName.Trim(),
+            Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
+            IsSystem = false,
+            CreatedAt = now
+        };
+
+        await _dbContext.PermissionGroups.AddAsync(group);
+        await _dbContext.SaveChangesAsync();
+
+        var distinctPermIds = permissionIds.Distinct().ToList();
+        if (distinctPermIds.Count > 0)
+        {
+            var maps = distinctPermIds.Select(pid => new PermissionGroupMap
+            {
+                PermissionGroupId = group.PermissionGroupId,
+                PermissionId = pid,
+                CreatedAt = now
+            });
+            await _dbContext.PermissionGroupMaps.AddRangeAsync(maps);
+            await _dbContext.SaveChangesAsync();
+        }
+
+        return group;
+    }
+
+    public async Task<bool> UpdateGroupAsync(int groupId, string groupName, string? description, IEnumerable<int> permissionIds)
+    {
+        var group = await _dbContext.PermissionGroups
+            .Include(g => g.GroupMaps)
+            .FirstOrDefaultAsync(g => g.PermissionGroupId == groupId);
+
+        if (group == null) return false;
+
+        if (!group.IsSystem)
+        {
+            group.GroupName = groupName.Trim();
+        }
+        group.Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+
+        // Replace mapped permissions
+        _dbContext.PermissionGroupMaps.RemoveRange(group.GroupMaps);
+        var now = DateTime.UtcNow;
+        var distinctPermIds = permissionIds.Distinct().ToList();
+        foreach (var pid in distinctPermIds)
+        {
+            await _dbContext.PermissionGroupMaps.AddAsync(new PermissionGroupMap
+            {
+                PermissionGroupId = group.PermissionGroupId,
+                PermissionId = pid,
+                CreatedAt = now
+            });
+        }
+
+        await _dbContext.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> DeleteGroupAsync(int groupId)
+    {
+        var group = await _dbContext.PermissionGroups
+            .Include(g => g.UserPermissions)
+            .Include(g => g.GroupMaps)
+            .FirstOrDefaultAsync(g => g.PermissionGroupId == groupId);
+
+        if (group == null || group.IsSystem) return false;
+
+        if (group.UserPermissions.Any())
+        {
+            _dbContext.UserPermissions.RemoveRange(group.UserPermissions);
+        }
+
+        _dbContext.PermissionGroups.Remove(group);
+        await _dbContext.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<User?> GetUserByEmailWithPermissionsAsync(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email)) return null;
+        var normalized = email.Trim().ToLowerInvariant();
+        return await _dbContext.Users
+            .Include(u => u.Role)
+            .Include(u => u.UserPermissions)
+                .ThenInclude(up => up.PermissionGroup)
+            .Include(u => u.UserPermissions)
+                .ThenInclude(up => up.Permission)
+            .FirstOrDefaultAsync(u => u.Email.ToLower() == normalized);
+    }
+
+    public async Task<User?> GetUserByIdWithPermissionsAsync(int userId)
+    {
+        return await _dbContext.Users
+            .Include(u => u.Role)
+            .Include(u => u.UserPermissions)
+                .ThenInclude(up => up.PermissionGroup)
+            .Include(u => u.UserPermissions)
+                .ThenInclude(up => up.Permission)
+            .FirstOrDefaultAsync(u => u.UserId == userId);
+    }
+
+    public async Task<IEnumerable<User>> GetAllUsersWithPermissionsAsync()
+    {
+        return await _dbContext.Users
+            .Include(u => u.Role)
+            .Include(u => u.UserPermissions)
+                .ThenInclude(up => up.PermissionGroup)
+            .Include(u => u.UserPermissions)
+                .ThenInclude(up => up.Permission)
+            .AsNoTracking()
+            .OrderBy(u => u.FullName)
+            .ToListAsync();
+    }
+
+    public async Task SyncUserAccessAsync(int userId, IEnumerable<int> selectedGroupIds, IEnumerable<int> selectedPermissionIds)
+    {
+        var user = await _dbContext.Users
+            .Include(u => u.UserPermissions)
+            .FirstOrDefaultAsync(u => u.UserId == userId);
+
+        if (user == null) return;
+
+        var now = DateTime.UtcNow;
+        var targetGroupIds = selectedGroupIds.Distinct().ToHashSet();
+        var targetPermIds = selectedPermissionIds.Distinct().ToHashSet();
+
+        // 1. Replace user's explicit group assignments
+        var existingGroupLinks = user.UserPermissions.Where(up => up.PermissionGroupId.HasValue).ToList();
+        _dbContext.UserPermissions.RemoveRange(existingGroupLinks);
+
+        foreach (var gid in targetGroupIds)
+        {
+            await _dbContext.UserPermissions.AddAsync(new UserPermission
+            {
+                UserId = userId,
+                PermissionGroupId = gid,
+                IsGranted = true,
+                CreatedAt = now
+            });
+        }
+
+        // 2. Compute baseline permissions granted by all effective groups (selected groups + user's base RoleId)
+        var effectiveGroupIds = new HashSet<int>(targetGroupIds);
+        if (user.RoleId > 0)
+        {
+            effectiveGroupIds.Add(user.RoleId);
+        }
+
+        var groupGrantedPermIds = (await _dbContext.PermissionGroupMaps
+            .AsNoTracking()
+            .Where(pgm => effectiveGroupIds.Contains(pgm.PermissionGroupId))
+            .Select(pgm => pgm.PermissionId)
+            .ToListAsync())
+            .ToHashSet();
+
+        // 3. Replace direct permission overrides so effective permissions match targetPermIds exactly
+        var existingDirectOverrides = user.UserPermissions.Where(up => up.PermissionId.HasValue).ToList();
+        _dbContext.UserPermissions.RemoveRange(existingDirectOverrides);
+
+        // Permissions checked by admin that are NOT in the user's groups -> explicit grant
+        foreach (var pid in targetPermIds.Except(groupGrantedPermIds))
+        {
+            await _dbContext.UserPermissions.AddAsync(new UserPermission
+            {
+                UserId = userId,
+                PermissionId = pid,
+                IsGranted = true,
+                CreatedAt = now
+            });
+        }
+
+        // Permissions in the user's groups that were UNCHECKED by admin -> explicit revoke
+        foreach (var pid in groupGrantedPermIds.Except(targetPermIds))
+        {
+            await _dbContext.UserPermissions.AddAsync(new UserPermission
+            {
+                UserId = userId,
+                PermissionId = pid,
+                IsGranted = false,
+                CreatedAt = now
+            });
+        }
+
+        await _dbContext.SaveChangesAsync();
+    }
+
     public async Task<IEnumerable<Permission>> GetAllPermissionsAsync()
     {
         return await _dbContext.Permissions

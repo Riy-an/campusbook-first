@@ -22,6 +22,53 @@ namespace CampusBook.DataAccess.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("CampusBook.Entities.AccountAppeal", b =>
+                {
+                    b.Property<int>("AppealId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AppealId"));
+
+                    b.Property<string>("AdminNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("RestrictionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ReviewedByAdminId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("AppealId");
+
+                    b.HasIndex("ReviewedByAdminId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AccountAppeals", (string)null);
+                });
+
             modelBuilder.Entity("CampusBook.Entities.AuditLog", b =>
                 {
                     b.Property<int>("AuditLogId")
@@ -1696,6 +1743,9 @@ namespace CampusBook.DataAccess.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int?>("ReportedUserId")
+                        .HasColumnType("int");
+
                     b.Property<int>("ReporterId")
                         .HasColumnType("int");
 
@@ -1718,6 +1768,8 @@ namespace CampusBook.DataAccess.Migrations
                     b.HasKey("ReportId");
 
                     b.HasIndex("AssignedAdminId");
+
+                    b.HasIndex("ReportedUserId");
 
                     b.HasIndex("ReporterId");
 
@@ -2041,6 +2093,24 @@ namespace CampusBook.DataAccess.Migrations
                     b.ToTable("WishlistItems", (string)null);
                 });
 
+            modelBuilder.Entity("CampusBook.Entities.AccountAppeal", b =>
+                {
+                    b.HasOne("CampusBook.Entities.User", "ReviewedByAdmin")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByAdminId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CampusBook.Entities.User", "User")
+                        .WithMany("AccountAppeals")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ReviewedByAdmin");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("CampusBook.Entities.AuditLog", b =>
                 {
                     b.HasOne("CampusBook.Entities.User", "AdminUser")
@@ -2241,6 +2311,11 @@ namespace CampusBook.DataAccess.Migrations
                         .HasForeignKey("AssignedAdminId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("CampusBook.Entities.User", "ReportedUser")
+                        .WithMany("ReportsReceived")
+                        .HasForeignKey("ReportedUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("CampusBook.Entities.User", "Reporter")
                         .WithMany("ReportsSubmitted")
                         .HasForeignKey("ReporterId")
@@ -2248,6 +2323,8 @@ namespace CampusBook.DataAccess.Migrations
                         .IsRequired();
 
                     b.Navigation("AssignedAdmin");
+
+                    b.Navigation("ReportedUser");
 
                     b.Navigation("Reporter");
                 });
@@ -2400,6 +2477,8 @@ namespace CampusBook.DataAccess.Migrations
 
             modelBuilder.Entity("CampusBook.Entities.User", b =>
                 {
+                    b.Navigation("AccountAppeals");
+
                     b.Navigation("AuditLogs");
 
                     b.Navigation("Books");
@@ -2407,6 +2486,8 @@ namespace CampusBook.DataAccess.Migrations
                     b.Navigation("Notifications");
 
                     b.Navigation("ReportsAssigned");
+
+                    b.Navigation("ReportsReceived");
 
                     b.Navigation("ReportsSubmitted");
 

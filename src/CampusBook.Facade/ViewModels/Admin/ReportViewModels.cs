@@ -25,9 +25,17 @@ public class ReportResolutionViewModel
     public string ResolutionNotes { get; set; } = string.Empty;
 }
 
+public class ReportableUserOption
+{
+    public int UserId { get; set; }
+    public string FullName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string StudentId { get; set; } = string.Empty;
+}
+
 public class CreateReportViewModel
 {
-    public ReportTargetType TargetType { get; set; }
+    public ReportTargetType TargetType { get; set; } = ReportTargetType.User;
     public int TargetId { get; set; }
     public string TargetTitle { get; set; } = string.Empty;
 
@@ -40,4 +48,6 @@ public class CreateReportViewModel
     public string Description { get; set; } = string.Empty;
 
     public string? ReturnUrl { get; set; }
+
+    public List<ReportableUserOption> AvailableUsers { get; set; } = new();
 }

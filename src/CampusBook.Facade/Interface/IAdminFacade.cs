@@ -47,6 +47,14 @@ public interface IAdminFacade
     Task<ServiceResult> ResolveReportAsync(int reportId, string resolutionNotes, int adminId, string? ipAddress);
     Task<ServiceResult> DismissReportAsync(int reportId, string resolutionNotes, int adminId, string? ipAddress);
     Task<ServiceResult> SubmitReportAsync(int reporterId, CreateReportViewModel model);
+    Task<List<ReportableUserOption>> GetReportableUsersAsync(int excludeUserId);
+    Task<int> GetActiveReportCountForUserAsync(int userId);
+
+    // Account Appeals
+    Task<ServiceResult> SubmitAppealAsync(int userId, string description);
+    Task<AppealListViewModel> GetAppealsAsync(AppealStatus? statusFilter);
+    Task<ServiceResult> ApproveAppealAsync(int appealId, string? adminNotes, int adminId, string? ipAddress);
+    Task<ServiceResult> RejectAppealAsync(int appealId, string adminNotes, int adminId, string? ipAddress);
 
     // Reviews
     Task<ReviewModerationListViewModel> GetReviewsPagedAsync(bool? isHidden, int pageIndex, int pageSize);

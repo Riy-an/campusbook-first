@@ -13,7 +13,7 @@
 @if (!Model.Any())
 {
     <div class="card card-campus shadow-sm p-5 text-center text-muted">
-        <span class="fs-1 mb-2">📥</span>
+        <span class="fs-1 mb-2"><i class="bi bi-inbox"></i></span>
         <h2 class="h5 fw-bold text-dark mb-1">No Incoming Requests Yet</h2>
         <p class="small mb-0">When other students request your books, their requests will appear here for you to accept or decline.</p>
     </div>
@@ -65,7 +65,14 @@ else
                                 {
                                     <div class="small text-muted mt-1">
                                         Handover:
-                                        @(request.OwnerConfirmed ? "✓ You confirmed" : "⏳ Awaiting your confirmation")
+                                        @if (request.OwnerConfirmed)
+                                        {
+                                            <i class="bi bi-check-circle text-success me-1"></i><span>You confirmed</span>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-hourglass-split text-warning me-1"></i><span>Awaiting your confirmation</span>
+                                        }
                                     </div>
                                 }
                             </td>

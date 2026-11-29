@@ -1,0 +1,76 @@
+@model CampusBook.Facade.ViewModels.Admin.RoleFormViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = $"Edit Role - {Model.GroupName}";
+    var selectedSet = Model.SelectedPermissionIds.ToHashSet();
+}
+
+<div class="mb-3">
+    <a asp-action="Permissions" class="btn btn-sm btn-link text-decoration-none px-0">&larr; Back to Permissions &amp; Roles</a>
+    <h2 class="h4 fw-bold mb-1">Edit Role: @Model.GroupName</h2>
+    <p class="text-muted small mb-0">Check or uncheck permissions belonging to this role. Changes apply immediately to all users assigned to this role.</p>
+</div>
+
+<div class="neu-card p-4">
+    <form asp-action="EditRole" asp-route-id="@Model.PermissionGroupId" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="PermissionGroupId" />
+        <input type="hidden" asp-for="IsSystem" />
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-5">
+                <label asp-for="GroupName" class="form-label small fw-bold">Role Name</label>
+                @if (Model.IsSystem)
+                {
+                    <input asp-for="GroupName" class="form-control" readonly />
+                    <div class="form-text small text-muted">System role names cannot be renamed, but their permissions can be customized.</div>
+                }
+                else
+                {
+                    <input asp-for="GroupName" class="form-control" required />
+                }
+            </div>
+            <div class="col-md-7">
+                <label asp-for="Description" class="form-label small fw-bold">Description</label>
+                <input asp-for="Description" class="form-control" placeholder="Role description..." />
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <label class="form-label small fw-bold mb-0">Role Permissions</label>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-neu btn-sm" onclick="document.querySelectorAll('.edit-role-cb').forEach(c => c.checked = true)">Check All</button>
+                <button type="button" class="btn btn-neu btn-sm" onclick="document.querySelectorAll('.edit-role-cb').forEach(c => c.checked = false)">Clear All</button>
+            </div>
+        </div>
+
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-4">
+            @foreach (var moduleGroup in Model.PermissionsByModule)
+            {
+                <div class="col">
+                    <div class="p-3 rounded-3 border h-100" style="background: var(--cb-surface-alt);">
+                        <div class="fw-bold small text-primary border-bottom pb-2 mb-2">@moduleGroup.Key</div>
+                        @foreach (var p in moduleGroup.Value)
+                        {
+                            <div class="form-check mb-1">
+                                <input class="form-check-input edit-role-cb" type="checkbox"
+                                       name="SelectedPermissionIds" value="@p.PermissionId"
+                                       id="editrole_perm_@p.PermissionId"
+                                       checked="@(selectedSet.Contains(p.PermissionId))" />
+                                <label class="form-check-label small" for="editrole_perm_@p.PermissionId">
+                                    <span class="fw-semibold">@p.Name</span>
+                                    <span class="d-block text-muted" style="font-size: 0.74rem;">@p.Description</span>
+                                </label>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary px-4">Save Role Changes</button>
+            <a asp-action="Permissions" class="btn btn-neu">Cancel</a>
+        </div>
+    </form>
+</div>

@@ -3,6 +3,22 @@
     ViewData["Title"] = "Student Exchange Dashboard";
 }
 
+@if (Model.ActiveReportCount > 0 && Model.ActiveReportCount < 3)
+{
+    var remainingReports = 3 - Model.ActiveReportCount;
+    <div class="alert alert-warning d-flex align-items-start gap-3 mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle-fill fs-4 text-warning flex-shrink-0 mt-1"></i>
+        <div>
+            <h6 class="fw-bold mb-1">Account Warning (@Model.ActiveReportCount / 3 Reports)</h6>
+            <p class="small mb-0">
+                You have received <strong>@Model.ActiveReportCount @(Model.ActiveReportCount == 1 ? "report" : "reports")</strong>.
+                If you receive <strong>@remainingReports more @(remainingReports == 1 ? "report" : "reports")</strong>,
+                your account will be automatically restricted.
+            </p>
+        </div>
+    </div>
+}
+
 <div class="row mb-4 align-items-center">
     <div class="col-md-8">
         <h1 class="h3 fw-bold mb-1">Welcome back, @Model.StudentName!</h1>
@@ -23,7 +39,7 @@
                 <div class="stat-number text-primary">@Model.ActiveListingsCount</div>
                 <div class="stat-label">Active Listings</div>
             </div>
-            <div class="stat-icon-wrapper text-primary">📚</div>
+            <div class="stat-icon-wrapper text-primary"><i class="bi bi-book"></i></div>
         </div>
     </div>
     <div class="col">
@@ -32,7 +48,7 @@
                 <div class="stat-number text-warning">@Model.ReservedListingsCount</div>
                 <div class="stat-label">Reserved Books</div>
             </div>
-            <div class="stat-icon-wrapper text-warning">⏳</div>
+            <div class="stat-icon-wrapper text-warning"><i class="bi bi-hourglass-split"></i></div>
         </div>
     </div>
     <div class="col">
@@ -41,7 +57,7 @@
                 <div class="stat-number text-info">@Model.PendingReceivedRequestsCount</div>
                 <div class="stat-label">Incoming Requests</div>
             </div>
-            <div class="stat-icon-wrapper text-info">📥</div>
+            <div class="stat-icon-wrapper text-info"><i class="bi bi-inbox"></i></div>
         </div>
     </div>
     <div class="col">
@@ -50,7 +66,7 @@
                 <div class="stat-number text-secondary">@Model.PendingSentRequestsCount</div>
                 <div class="stat-label">Sent Requests</div>
             </div>
-            <div class="stat-icon-wrapper text-secondary">📤</div>
+            <div class="stat-icon-wrapper text-secondary"><i class="bi bi-send"></i></div>
         </div>
     </div>
     <div class="col">
@@ -59,7 +75,7 @@
                 <div class="stat-number text-success">@Model.CompletedExchangesCount</div>
                 <div class="stat-label">Exchanges Done</div>
             </div>
-            <div class="stat-icon-wrapper text-success">✅</div>
+            <div class="stat-icon-wrapper text-success"><i class="bi bi-check-circle"></i></div>
         </div>
     </div>
 </div>
@@ -70,49 +86,49 @@
     <div class="row row-cols-2 row-cols-md-4 row-cols-lg-8 g-3 text-center">
         <div class="col">
             <a asp-controller="Books" asp-action="Index" class="btn btn-neu w-100 py-3 d-flex flex-column align-items-center">
-                <span class="fs-4 d-block mb-1">🔍</span>
+                <span class="fs-4 d-block mb-1"><i class="bi bi-search"></i></span>
                 <span class="small fw-semibold">Browse</span>
             </a>
         </div>
         <div class="col">
             <a asp-controller="Books" asp-action="MyBooks" class="btn btn-neu w-100 py-3 d-flex flex-column align-items-center">
-                <span class="fs-4 d-block mb-1">📖</span>
+                <span class="fs-4 d-block mb-1"><i class="bi bi-journal-bookmark"></i></span>
                 <span class="small fw-semibold">My Listings</span>
             </a>
         </div>
         <div class="col">
             <a asp-controller="Requests" asp-action="Received" class="btn btn-neu w-100 py-3 d-flex flex-column align-items-center">
-                <span class="fs-4 d-block mb-1">📥</span>
+                <span class="fs-4 d-block mb-1"><i class="bi bi-inbox"></i></span>
                 <span class="small fw-semibold">Requests</span>
             </a>
         </div>
         <div class="col">
             <a asp-controller="Wishlist" asp-action="Index" class="btn btn-neu w-100 py-3 d-flex flex-column align-items-center">
-                <span class="fs-4 d-block mb-1">💖</span>
+                <span class="fs-4 d-block mb-1"><i class="bi bi-heart-fill"></i></span>
                 <span class="small fw-semibold">Wishlist (@Model.WishlistCount)</span>
             </a>
         </div>
         <div class="col">
             <a asp-controller="WantedBooks" asp-action="Index" class="btn btn-neu w-100 py-3 d-flex flex-column align-items-center">
-                <span class="fs-4 d-block mb-1">📢</span>
+                <span class="fs-4 d-block mb-1"><i class="bi bi-megaphone"></i></span>
                 <span class="small fw-semibold">Wanted Posts</span>
             </a>
         </div>
         <div class="col">
             <a asp-controller="Messages" asp-action="Index" class="btn btn-neu w-100 py-3 d-flex flex-column align-items-center">
-                <span class="fs-4 d-block mb-1">💬</span>
+                <span class="fs-4 d-block mb-1"><i class="bi bi-chat-dots"></i></span>
                 <span class="small fw-semibold">Messages (@Model.UnreadMessagesCount)</span>
             </a>
         </div>
         <div class="col">
             <a asp-controller="History" asp-action="Index" class="btn btn-neu w-100 py-3 d-flex flex-column align-items-center">
-                <span class="fs-4 d-block mb-1">📜</span>
+                <span class="fs-4 d-block mb-1"><i class="bi bi-clock-history"></i></span>
                 <span class="small fw-semibold">History</span>
             </a>
         </div>
         <div class="col">
             <a asp-controller="Profile" asp-action="Index" class="btn btn-neu w-100 py-3 d-flex flex-column align-items-center">
-                <span class="fs-4 d-block mb-1">👤</span>
+                <span class="fs-4 d-block mb-1"><i class="bi bi-person"></i></span>
                 <span class="small fw-semibold">Profile</span>
             </a>
         </div>

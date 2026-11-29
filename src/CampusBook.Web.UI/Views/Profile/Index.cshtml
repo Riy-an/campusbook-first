@@ -111,7 +111,7 @@
         @if (!Model.MyListings.Any())
         {
             <div class="card card-campus shadow-sm p-5 text-center text-muted">
-                <span class="fs-1 mb-2">📚</span>
+                <span class="fs-1 mb-2"><i class="bi bi-book"></i></span>
                 <p class="mb-3">You have not published any book listings yet.</p>
                 <div>
                     <a asp-controller="Books" asp-action="Create" class="btn btn-campus btn-sm">Publish Your First Book</a>
@@ -133,7 +133,7 @@
                                 else
                                 {
                                     <div class="book-cover-placeholder">
-                                        <span class="fs-2">📖</span>
+                                        <span class="fs-2"><i class="bi bi-journal-bookmark"></i></span>
                                         <span class="small">No Cover Image</span>
                                     </div>
                                 }

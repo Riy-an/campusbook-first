@@ -238,7 +238,7 @@ CampusBook.sln
 │       │   ├── PermissionPolicyProvider.cs       # Dynamic "Permission:*" policy provider
 │       │   └── HasPermissionAttribute.cs         # Declarative controller/action attribute
 │       ├── Infrastructure/
-│       │   └── AdminSeeder.cs        # Initial admin account seeder (admin@campusbook.edu)
+│       │   └── AdminSeeder.cs        # Initial admin account seeder (admin@gmail.com)
 │       ├── Controllers/              # Thin MVC controllers decorated with [HasPermission(...)]
 │       │   ├── AccountController.cs
 │       │   ├── ProfileController.cs
@@ -488,8 +488,8 @@ Open your browser and navigate to:
 
 ### Default Administrator Credentials
 The application automatically seeds a default system administrator account upon first launch via `AdminSeeder`:
-- **Email:** `admin@campusbook.edu`
-- **Password:** `Admin@123456`
+- **Email:** `admin@gmail.com`
+- **Password:** `123456`
 - **Role:** Administrator (`RoleId = 2`, `PermissionGroupId = 2` — Full Access to all 43 permissions)
 - **Admin Portal Entry:** Click the **Admin Portal** button with the shield badge in the navigation bar, or navigate directly to `/admin`.
 

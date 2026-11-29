@@ -609,12 +609,207 @@ public class AdminController : Controller
     [HasPermission(AppPermissions.Admin.PermissionsManage)]
     public async Task<IActionResult> Permissions()
     {
-        var groups = await _permissionService.GetGroupsAsync();
-        var permissions = await _permissionService.GetAllPermissionsAsync();
+        var model = await _permissionService.GetPermissionManagementViewModelAsync();
+        ViewBag.Groups = model.Groups;
+        ViewBag.Permissions = model.Permissions;
+        return View(model);
+    }
 
-        ViewBag.Groups = groups;
-        ViewBag.Permissions = permissions;
-        return View();
+    [HttpPost]
+    [Route(UrlRewrite.Admin.PermissionCreateRole)]
+    [HasPermission(AppPermissions.Admin.PermissionsManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateRole(string groupName, string? description, List<int>? selectedPermissionIds)
+    {
+        var result = await _permissionService.CreateRoleAsync(groupName, description, selectedPermissionIds ?? new List<int>());
+        var adminId = GetCurrentAdminId();
+
+        if (result.Success && result.Data != null)
+        {
+            await _auditLogService.LogAsync(adminId, "Role.Created", "PermissionGroup", result.Data.PermissionGroupId.ToString(),
+                $"Created role '{result.Data.GroupName}' with {(selectedPermissionIds?.Count ?? 0)} permissions.", GetClientIp());
+            TempData["SuccessMessage"] = $"New role '{result.Data.GroupName}' created successfully.";
+        }
+        else
+        {
+            TempData["ErrorMessage"] = result.ErrorMessage ?? "Failed to create role.";
+        }
+
+        return RedirectToAction(nameof(Permissions));
+    }
+
+    [HttpGet]
+    [Route(UrlRewrite.Admin.PermissionEditRole)]
+    [HasPermission(AppPermissions.Admin.PermissionsManage)]
+    public async Task<IActionResult> EditRole(int id)
+    {
+        var group = await _permissionService.GetGroupByIdAsync(id);
+        if (group == null) return NotFound();
+
+        var permissions = (await _permissionService.GetAllPermissionsAsync()).ToList();
+        var model = new RoleFormViewModel
+        {
+            PermissionGroupId = group.PermissionGroupId,
+            GroupName = group.GroupName,
+            Description = group.Description,
+            IsSystem = group.IsSystem,
+            SelectedPermissionIds = group.GroupMaps.Select(gm => gm.PermissionId).ToList(),
+            PermissionsByModule = permissions
+                .GroupBy(p => p.Module)
+                .OrderBy(g => g.Key)
+                .ToDictionary(g => g.Key, g => g.OrderBy(p => p.Name).ToList())
+        };
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [Route(UrlRewrite.Admin.PermissionEditRole)]
+    [HasPermission(AppPermissions.Admin.PermissionsManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditRole(int id, RoleFormViewModel model)
+    {
+        var result = await _permissionService.UpdateRoleAsync(id, model.GroupName, model.Description, model.SelectedPermissionIds ?? new List<int>());
+        var adminId = GetCurrentAdminId();
+
+        if (result.Success)
+        {
+            await _auditLogService.LogAsync(adminId, "Role.Updated", "PermissionGroup", id.ToString(),
+                $"Updated role '{model.GroupName}' with {(model.SelectedPermissionIds?.Count ?? 0)} permissions.", GetClientIp());
+            TempData["SuccessMessage"] = $"Role '{model.GroupName}' updated successfully.";
+            return RedirectToAction(nameof(Permissions));
+        }
+
+        TempData["ErrorMessage"] = result.ErrorMessage ?? "Failed to update role.";
+        return RedirectToAction(nameof(EditRole), new { id });
+    }
+
+    [HttpPost]
+    [Route(UrlRewrite.Admin.PermissionDeleteRole)]
+    [HasPermission(AppPermissions.Admin.PermissionsManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteRole(int id)
+    {
+        var result = await _permissionService.DeleteRoleAsync(id);
+        var adminId = GetCurrentAdminId();
+
+        if (result.Success)
+        {
+            await _auditLogService.LogAsync(adminId, "Role.Deleted", "PermissionGroup", id.ToString(), "Deleted custom role.", GetClientIp());
+            TempData["SuccessMessage"] = "Custom role deleted successfully.";
+        }
+        else
+        {
+            TempData["ErrorMessage"] = result.ErrorMessage ?? "Failed to delete role.";
+        }
+
+        return RedirectToAction(nameof(Permissions));
+    }
+
+    [HttpPost]
+    [Route(UrlRewrite.Admin.PermissionSaveUserAccess)]
+    [HasPermission(AppPermissions.Admin.PermissionsManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveUserAccess(string email, List<int>? selectedGroupIds, List<int>? selectedPermissionIds)
+    {
+        var result = await _permissionService.SaveUserAccessByEmailAsync(
+            email,
+            selectedGroupIds ?? new List<int>(),
+            selectedPermissionIds ?? new List<int>());
+
+        var adminId = GetCurrentAdminId();
+
+        if (result.Success && result.Data != null)
+        {
+            await _auditLogService.LogAsync(adminId, "Permission.UserAccessUpdated", "UserPermission", result.Data.UserId.ToString(),
+                $"Updated access for {result.Data.Email}: {selectedGroupIds?.Count ?? 0} groups, {selectedPermissionIds?.Count ?? 0} permissions.", GetClientIp());
+            TempData["SuccessMessage"] = $"Access permissions updated for {result.Data.FullName} ({result.Data.Email}).";
+        }
+        else
+        {
+            TempData["ErrorMessage"] = result.ErrorMessage ?? "Could not update user permissions.";
+        }
+
+        return RedirectToAction(nameof(Permissions));
+    }
+
+    [HttpGet]
+    [Route(UrlRewrite.Admin.PermissionEditUser)]
+    [HasPermission(AppPermissions.Admin.PermissionsManage)]
+    public async Task<IActionResult> EditUserAccess(int id)
+    {
+        var model = await _permissionService.GetUserAccessForEditAsync(id);
+        if (model == null) return NotFound();
+        return View(model);
+    }
+
+    [HttpPost]
+    [Route(UrlRewrite.Admin.PermissionEditUser)]
+    [HasPermission(AppPermissions.Admin.PermissionsManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditUserAccess(int id, UserAccessEditViewModel model)
+    {
+        var result = await _permissionService.SaveUserAccessByIdAsync(
+            id,
+            model.SelectedGroupIds ?? new List<int>(),
+            model.SelectedPermissionIds ?? new List<int>());
+
+        var adminId = GetCurrentAdminId();
+
+        if (result.Success)
+        {
+            await _auditLogService.LogAsync(adminId, "Permission.UserAccessUpdated", "UserPermission", id.ToString(),
+                $"Updated access via editor: {model.SelectedGroupIds?.Count ?? 0} groups, {model.SelectedPermissionIds?.Count ?? 0} permissions.", GetClientIp());
+            TempData["SuccessMessage"] = "User access permissions saved successfully.";
+            return RedirectToAction(nameof(Permissions));
+        }
+
+        TempData["ErrorMessage"] = result.ErrorMessage ?? "Could not save user permissions.";
+        return RedirectToAction(nameof(EditUserAccess), new { id });
+    }
+
+    // --- Account Appeals ---
+    [HttpGet]
+    [Route(UrlRewrite.Admin.Appeals)]
+    [HasPermission(AppPermissions.Admin.ReportsManage)]
+    public async Task<IActionResult> Appeals(AppealStatus? status)
+    {
+        var model = await _adminFacade.GetAppealsAsync(status);
+        return View(model);
+    }
+
+    [HttpPost]
+    [Route(UrlRewrite.Admin.AppealApprove)]
+    [HasPermission(AppPermissions.Admin.ReportsManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ApproveAppeal(int id, string? adminNotes)
+    {
+        var adminId = GetCurrentAdminId();
+        var result = await _adminFacade.ApproveAppealAsync(id, adminNotes, adminId, GetClientIp());
+
+        if (result.Success)
+            TempData["SuccessMessage"] = "Appeal approved and user account has been reactivated.";
+        else
+            TempData["ErrorMessage"] = result.ErrorMessage;
+
+        return RedirectToAction(nameof(Appeals));
+    }
+
+    [HttpPost]
+    [Route(UrlRewrite.Admin.AppealReject)]
+    [HasPermission(AppPermissions.Admin.ReportsManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RejectAppeal(int id, string adminNotes)
+    {
+        var adminId = GetCurrentAdminId();
+        var result = await _adminFacade.RejectAppealAsync(id, adminNotes, adminId, GetClientIp());
+
+        if (result.Success)
+            TempData["SuccessMessage"] = "Appeal has been rejected. Account remains restricted.";
+        else
+            TempData["ErrorMessage"] = result.ErrorMessage;
+
+        return RedirectToAction(nameof(Appeals));
     }
 
     [HttpPost]

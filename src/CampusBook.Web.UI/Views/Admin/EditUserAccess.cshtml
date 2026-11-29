@@ -1,0 +1,115 @@
+@model CampusBook.Facade.ViewModels.Admin.UserAccessEditViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = $"Edit Access - {Model.FullName}";
+    var selectedGroups = Model.SelectedGroupIds.ToHashSet();
+    var selectedPerms = Model.SelectedPermissionIds.ToHashSet();
+    var rolePermMapJson = System.Text.Json.JsonSerializer.Serialize(
+        Model.AllGroups.ToDictionary(
+            g => g.PermissionGroupId.ToString(),
+            g => g.GroupMaps.Select(gm => gm.PermissionId).ToList()));
+}
+
+<div class="mb-3">
+    <a asp-action="Permissions" class="btn btn-sm btn-link text-decoration-none px-0">&larr; Back to Permissions &amp; Roles</a>
+    <h2 class="h4 fw-bold mb-1">Edit Access Permissions: @Model.FullName</h2>
+    <p class="text-muted small mb-0">
+        Email: <strong class="font-monospace">@Model.Email</strong> &bull;
+        Student ID: <strong>@Model.StudentId</strong> &bull;
+        Base Role: <span class="badge bg-secondary">@Model.BaseRole</span>
+    </p>
+</div>
+
+<div class="neu-card p-4">
+    <form id="editUserAccessForm" asp-action="EditUserAccess" asp-route-id="@Model.UserId" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="UserId" />
+        <input type="hidden" asp-for="Email" />
+
+        <div class="mb-4 pb-3 border-bottom">
+            <label class="form-label small fw-bold mb-2">Assigned Roles / Groups</label>
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var g in Model.AllGroups)
+                {
+                    <label class="btn btn-neu btn-sm d-inline-flex align-items-center gap-2 mb-0" style="cursor: pointer;">
+                        <input type="checkbox" class="form-check-input m-0 user-role-cb"
+                               name="SelectedGroupIds" value="@g.PermissionGroupId"
+                               checked="@(selectedGroups.Contains(g.PermissionGroupId))"
+                               onchange="applyUserRolePreset()" />
+                        <span>@g.GroupName</span>
+                        <span class="badge bg-secondary-subtle text-dark">@g.GroupMaps.Count</span>
+                    </label>
+                }
+            </div>
+            <div class="form-text small text-muted mt-1">
+                Checking/unchecking a role updates the permission checkboxes below; you can still customize individual checkboxes before saving.
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <label class="form-label small fw-bold mb-0">Effective Permissions (Checkboxes by Module)</label>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-neu btn-sm" onclick="document.querySelectorAll('.user-perm-cb').forEach(c => c.checked = true)">Check All</button>
+                <button type="button" class="btn btn-neu btn-sm" onclick="document.querySelectorAll('.user-perm-cb').forEach(c => c.checked = false)">Clear All</button>
+            </div>
+        </div>
+
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-4">
+            @foreach (var moduleGroup in Model.PermissionsByModule)
+            {
+                <div class="col">
+                    <div class="p-3 rounded-3 border h-100" style="background: var(--cb-surface-alt);">
+                        <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                            <span class="fw-bold small text-primary">@moduleGroup.Key</span>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small"
+                                    onclick="toggleMod(this)">Toggle All</button>
+                        </div>
+                        @foreach (var p in moduleGroup.Value)
+                        {
+                            <div class="form-check mb-1">
+                                <input class="form-check-input user-perm-cb" type="checkbox"
+                                       name="SelectedPermissionIds" value="@p.PermissionId"
+                                       id="user_perm_@p.PermissionId"
+                                       checked="@(selectedPerms.Contains(p.PermissionId))" />
+                                <label class="form-check-label small" for="user_perm_@p.PermissionId">
+                                    <span class="fw-semibold">@p.Name</span>
+                                    <span class="d-block text-muted" style="font-size: 0.74rem;">@p.Description</span>
+                                </label>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary px-4">Save Access Permissions</button>
+            <a asp-action="Permissions" class="btn btn-neu">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        const userRolePermMap = @Html.Raw(rolePermMapJson);
+
+        function applyUserRolePreset() {
+            const selectedRoleIds = Array.from(document.querySelectorAll('.user-role-cb:checked')).map(cb => cb.value);
+            const permSet = new Set();
+            selectedRoleIds.forEach(rid => {
+                (userRolePermMap[rid] || []).forEach(pid => permSet.add(String(pid)));
+            });
+            document.querySelectorAll('.user-perm-cb').forEach(cb => {
+                cb.checked = permSet.has(cb.value);
+            });
+        }
+
+        function toggleMod(btn) {
+            const box = btn.closest('.rounded-3');
+            if (!box) return;
+            const cbs = Array.from(box.querySelectorAll('.user-perm-cb'));
+            const allChecked = cbs.every(c => c.checked);
+            cbs.forEach(c => c.checked = !allChecked);
+        }
+    </script>
+}

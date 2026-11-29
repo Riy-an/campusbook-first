@@ -3,36 +3,36 @@
    ========================================================================== */
 
 :root {
-    /* ---------------- Neumorphic Canvas & Surfaces ---------------- */
-    --cb-bg: #eef2f6;
-    --cb-surface: #eef2f6;
-    --cb-surface-card: #eef2f6;
-    --cb-surface-alt: #f5f7fb;
-    --cb-surface-sunken: #e2e8f0;
+    /* ---------------- Refined Soft UI Canvas & Surfaces ---------------- */
+    --cb-bg: #eef1f5;
+    --cb-surface: #f4f6f9;
+    --cb-surface-card: #f4f6f9;
+    --cb-surface-alt: #e9edf3;
+    --cb-surface-sunken: #e2e7ef;
     
-    /* ---------------- Neumorphic Shadow Tokens ---------------- */
-    --cb-shadow-light: #ffffff;
-    --cb-shadow-dark: #d1d9e6;
-    --cb-shadow-dark-subtle: #dbe3ed;
-    --cb-shadow-dark-deep: #b8c4d6;
+    /* ---------------- Subtle Soft Shadow Tokens (Reduced White Glare) ---------------- */
+    --cb-shadow-light: rgba(255, 255, 255, 0.35);
+    --cb-shadow-dark: rgba(148, 163, 184, 0.24);
+    --cb-shadow-dark-subtle: rgba(148, 163, 184, 0.16);
+    --cb-shadow-dark-deep: rgba(100, 116, 139, 0.28);
     
-    /* Dual Soft Shadows (Extruded / Raised) */
-    --cb-neu-flat: 6px 6px 14px var(--cb-shadow-dark), -6px -6px 14px var(--cb-shadow-light);
-    --cb-neu-raised: 8px 8px 18px var(--cb-shadow-dark-deep), -8px -8px 18px var(--cb-shadow-light);
-    --cb-neu-sm: 4px 4px 10px var(--cb-shadow-dark), -4px -4px 10px var(--cb-shadow-light);
-    --cb-neu-xs: 2px 2px 6px var(--cb-shadow-dark), -2px -2px 6px var(--cb-shadow-light);
-    --cb-neu-hover: 9px 9px 20px var(--cb-shadow-dark), -9px -9px 20px var(--cb-shadow-light);
+    /* Dual Soft Shadows (Refined & Subtle) */
+    --cb-neu-flat: 0 2px 8px var(--cb-shadow-dark), 0 -1px 3px var(--cb-shadow-light);
+    --cb-neu-raised: 0 4px 14px var(--cb-shadow-dark-deep), 0 -1px 4px var(--cb-shadow-light);
+    --cb-neu-sm: 0 2px 6px var(--cb-shadow-dark), 0 -1px 2px var(--cb-shadow-light);
+    --cb-neu-xs: 0 1px 4px var(--cb-shadow-dark-subtle);
+    --cb-neu-hover: 0 6px 16px var(--cb-shadow-dark-deep), 0 -1px 4px var(--cb-shadow-light);
     
     /* Sunken / Inset Shadows (Pressed / Inputs) */
-    --cb-neu-inset: inset 3px 3px 6px var(--cb-shadow-dark), inset -3px -3px 6px var(--cb-shadow-light);
-    --cb-neu-inset-sm: inset 2px 2px 4px var(--cb-shadow-dark), inset -2px -2px 4px var(--cb-shadow-light);
-    --cb-neu-inset-deep: inset 4px 4px 8px var(--cb-shadow-dark-deep), inset -4px -4px 8px var(--cb-shadow-light);
+    --cb-neu-inset: inset 2px 2px 5px rgba(148, 163, 184, 0.24), inset -1px -1px 3px rgba(255, 255, 255, 0.35);
+    --cb-neu-inset-sm: inset 1px 1px 3px rgba(148, 163, 184, 0.22), inset -1px -1px 2px rgba(255, 255, 255, 0.3);
+    --cb-neu-inset-deep: inset 3px 3px 6px rgba(100, 116, 139, 0.28), inset -1px -1px 3px rgba(255, 255, 255, 0.3);
     
     /* ---------------- Brand & Accent Colors ---------------- */
     --cb-primary: #4f46e5;          /* Modern Indigo */
     --cb-primary-hover: #4338ca;
     --cb-primary-light: #6366f1;
-    --cb-primary-glow: rgba(79, 70, 229, 0.25);
+    --cb-primary-glow: rgba(79, 70, 229, 0.2);
     
     --cb-secondary: #0d9488;        /* Academic Teal */
     --cb-accent: #f59e0b;           /* Warm Amber */
@@ -45,8 +45,8 @@
     --cb-text-main: #1e293b;        /* Slate 800 - WCAG AAA */
     --cb-text-muted: #64748b;       /* Slate 500 */
     --cb-text-light: #94a3b8;       /* Slate 400 */
-    --cb-border-soft: rgba(255, 255, 255, 0.8);
-    --cb-border-subtle: rgba(209, 217, 230, 0.7);
+    --cb-border-soft: rgba(203, 213, 225, 0.55);
+    --cb-border-subtle: rgba(203, 213, 225, 0.45);
 
     /* ---------------- Shape & Transitions ---------------- */
     --cb-radius-xs: 6px;
@@ -610,9 +610,9 @@ body.cb-no-sidebar .cb-content-body {
 
 .neu-card-hover:hover,
 .card-campus:hover {
-    transform: translateY(-3px);
+    transform: translateY(-2px);
     box-shadow: var(--cb-neu-hover);
-    border-color: rgba(255, 255, 255, 0.95);
+    border-color: rgba(148, 163, 184, 0.45);
 }
 
 .neu-card-header,
@@ -686,17 +686,17 @@ body.cb-no-sidebar .cb-content-body {
     flex-shrink: 0;
 }
 
-/* Hero Banner Neumorphic */
+/* Hero Banner */
 .hero-banner {
     background: linear-gradient(135deg, #3730a3 0%, #1e1b4b 100%);
     color: #ffffff;
     padding: 3.5rem 2.25rem;
     border-radius: var(--cb-radius-lg);
     margin-bottom: 2.5rem;
-    box-shadow: 8px 8px 24px rgba(79, 70, 229, 0.25), -6px -6px 16px rgba(255, 255, 255, 0.6);
+    box-shadow: 0 10px 26px rgba(30, 27, 75, 0.22);
     position: relative;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .hero-banner::after {
@@ -1071,8 +1071,8 @@ body.cb-no-sidebar .cb-content-body {
 /* Alert Messages */
 .alert {
     border-radius: var(--cb-radius-md);
-    box-shadow: var(--cb-neu-flat);
-    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: var(--cb-neu-sm);
+    border: 1px solid var(--cb-border-soft);
     font-weight: 600;
     padding: 1rem 1.35rem;
 }

@@ -110,7 +110,7 @@
         @if (Model.Books == null || !Model.Books.Items.Any())
         {
             <div class="card card-campus shadow-sm p-5 text-center text-muted">
-                <span class="fs-1 mb-2">🔍</span>
+                <span class="fs-1 mb-2"><i class="bi bi-search"></i></span>
                 <h3 class="h5 fw-bold text-dark mb-1">No Books Found</h3>
                 <p class="small mb-3">No available books match your search and filter criteria. Try adjusting your search term or filters.</p>
                 <div>
@@ -133,7 +133,7 @@
                                 else
                                 {
                                     <div class="book-cover-placeholder">
-                                        <span class="fs-2">📖</span>
+                                        <span class="fs-2"><i class="bi bi-journal-bookmark"></i></span>
                                         <span class="small">No Cover Image</span>
                                     </div>
                                 }
@@ -167,9 +167,25 @@
                                     <a asp-action="Details" asp-route-id="@book.BookId" class="btn btn-sm btn-campus-outline">Details</a>
                                 </div>
                             </div>
-                            <div class="card-footer bg-light px-3 py-2 text-muted small d-flex justify-content-between">
+                            <div class="card-footer bg-light px-3 py-2 text-muted small d-flex justify-content-between align-items-center gap-2">
                                 <span class="text-truncate">Owner: <strong>@book.OwnerName</strong></span>
-                                <span>@book.CreatedAt.ToDateText()</span>
+                                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                    @{
+                                        var currentUid = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                                    }
+                                    @if (User.Identity?.IsAuthenticated == true && currentUid != book.OwnerId.ToString())
+                                    {
+                                        <a asp-controller="Reports" asp-action="Create"
+                                           asp-route-targetType="@CampusBook.Entities.ReportTargetType.User"
+                                           asp-route-targetId="@book.OwnerId"
+                                           asp-route-targetTitle="@($"{book.OwnerName} (Listing: {book.Title})")"
+                                           asp-route-returnUrl="@Context.Request.Path"
+                                           class="text-danger text-decoration-none" title="Report book owner">
+                                            <i class="bi bi-flag"></i>
+                                        </a>
+                                    }
+                                    <span>@book.CreatedAt.ToDateText()</span>
+                                </div>
                             </div>
                         </div>
                     </div>

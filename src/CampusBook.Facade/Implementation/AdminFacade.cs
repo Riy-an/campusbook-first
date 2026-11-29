@@ -558,13 +558,88 @@ public class AdminFacade : IAdminFacade
         return ServiceResult.Ok();
     }
 
+    public async Task<List<ReportableUserOption>> GetReportableUsersAsync(int excludeUserId)
+    {
+        return await _dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.IsActive && u.RoleId != 2 && u.UserId != excludeUserId)
+            .OrderBy(u => u.FullName)
+            .Select(u => new ReportableUserOption
+            {
+                UserId = u.UserId,
+                FullName = u.FullName,
+                Email = u.Email,
+                StudentId = u.StudentId
+            })
+            .ToListAsync();
+    }
+
+    public async Task<int> GetActiveReportCountForUserAsync(int userId)
+    {
+        if (userId <= 0) return 0;
+
+        var lastApprovedAppealAt = await _dbContext.AccountAppeals
+            .AsNoTracking()
+            .Where(a => a.UserId == userId && a.Status == AppealStatus.Approved && a.ReviewedAt.HasValue)
+            .OrderByDescending(a => a.ReviewedAt)
+            .Select(a => a.ReviewedAt)
+            .FirstOrDefaultAsync();
+
+        var reportCountQuery = _dbContext.Reports
+            .AsNoTracking()
+            .Where(r => r.Status != ReportStatus.Dismissed &&
+                        (r.ReportedUserId == userId ||
+                         (r.TargetType == ReportTargetType.User && r.TargetId == userId)));
+
+        if (lastApprovedAppealAt.HasValue)
+        {
+            reportCountQuery = reportCountQuery.Where(r => r.CreatedAt > lastApprovedAppealAt.Value);
+        }
+
+        return await reportCountQuery.CountAsync();
+    }
+
     public async Task<ServiceResult> SubmitReportAsync(int reporterId, CreateReportViewModel model)
     {
+        if (model.TargetId <= 0)
+        {
+            return ServiceResult.Fail("Please select a user or item to report.");
+        }
+
+        // Resolve the target user who is being reported (directly or via book/message)
+        int? reportedUserId = null;
+        if (model.TargetType == ReportTargetType.User)
+        {
+            reportedUserId = model.TargetId;
+        }
+        else if (model.TargetType == ReportTargetType.Book)
+        {
+            reportedUserId = await _dbContext.Books
+                .AsNoTracking()
+                .Where(b => b.BookId == model.TargetId)
+                .Select(b => (int?)b.OwnerId)
+                .FirstOrDefaultAsync();
+        }
+        else if (model.TargetType == ReportTargetType.Message)
+        {
+            reportedUserId = await _dbContext.Messages
+                .AsNoTracking()
+                .Where(m => m.MessageId == model.TargetId)
+                .Select(m => (int?)m.SenderId)
+                .FirstOrDefaultAsync();
+        }
+
+        if (reportedUserId.HasValue && reportedUserId.Value == reporterId)
+        {
+            return ServiceResult.Fail("You cannot submit a report against your own account.");
+        }
+
         var report = new Report
         {
             ReporterId = reporterId,
             TargetType = model.TargetType,
             TargetId = model.TargetId,
+            ReportedUserId = reportedUserId,
             Reason = model.Reason.Trim(),
             Description = model.Description.Trim(),
             Status = ReportStatus.Pending,
@@ -572,6 +647,238 @@ public class AdminFacade : IAdminFacade
         };
 
         await _adminRepo.AddReportAsync(report);
+
+        // Notify the reported user with a dynamic warning countdown, or auto-restrict at 3 reports
+        if (reportedUserId.HasValue && reportedUserId.Value > 0)
+        {
+            var targetUser = await _dbContext.Users.FirstOrDefaultAsync(u => u.UserId == reportedUserId.Value);
+            if (targetUser != null && targetUser.IsActive && targetUser.RoleId != 2)
+            {
+                var activeReportCount = await GetActiveReportCountForUserAsync(targetUser.UserId);
+
+                if (activeReportCount >= 3)
+                {
+                    targetUser.IsActive = false;
+                    targetUser.SuspensionReason = $"Account automatically restricted after receiving {activeReportCount} reports.";
+                    targetUser.SuspendedAt = DateTime.UtcNow;
+                    targetUser.SuspendedByAdminId = null;
+
+                    await _dbContext.Notifications.AddAsync(new Notification
+                    {
+                        UserId = targetUser.UserId,
+                        Title = "Account Restricted (3 Reports Reached)",
+                        Message = $"Your account has been automatically restricted after receiving {activeReportCount} reports. You may submit an appeal to the administrator for review.",
+                        Type = NotificationType.General,
+                        NavigationUrl = "/account/appeal",
+                        IsRead = false,
+                        CreatedAt = DateTime.UtcNow
+                    });
+
+                    await _dbContext.SaveChangesAsync();
+                    _permissionService.InvalidateUserPermissionsCache(targetUser.UserId);
+
+                    await _auditLogService.LogAsync(
+                        null,
+                        "User.AutoRestricted",
+                        "User",
+                        targetUser.UserId.ToString(),
+                        $"Account automatically restricted after reaching {activeReportCount} reports.",
+                        null);
+
+                    _logger.LogWarning("User {UserId} ({Email}) automatically restricted after reaching {Count} reports.",
+                        targetUser.UserId, targetUser.Email, activeReportCount);
+                }
+                else if (activeReportCount > 0)
+                {
+                    var remaining = 3 - activeReportCount;
+                    var reportWord = activeReportCount == 1 ? "report" : "reports";
+                    var remainingWord = remaining == 1 ? "report" : "reports";
+
+                    await _dbContext.Notifications.AddAsync(new Notification
+                    {
+                        UserId = targetUser.UserId,
+                        Title = $"Account Warning: {activeReportCount} {(activeReportCount == 1 ? "Report" : "Reports")} Received",
+                        Message = $"Warning: You have received {activeReportCount} {reportWord} (Reason: {report.Reason}). If you receive {remaining} more {remainingWord}, your account will be restricted.",
+                        Type = NotificationType.General,
+                        NavigationUrl = "/dashboard",
+                        IsRead = false,
+                        CreatedAt = DateTime.UtcNow
+                    });
+
+                    await _dbContext.SaveChangesAsync();
+                }
+            }
+        }
+
+        return ServiceResult.Ok();
+    }
+
+    // --- Account Appeals ---
+    public async Task<ServiceResult> SubmitAppealAsync(int userId, string description)
+    {
+        if (string.IsNullOrWhiteSpace(description) || description.Trim().Length < 15)
+        {
+            return ServiceResult.Fail("Please provide at least 15 characters explaining why your account should be restored.");
+        }
+
+        var user = await _dbContext.Users.FirstOrDefaultAsync(u => u.UserId == userId);
+        if (user == null)
+        {
+            return ServiceResult.Fail("Account not found.");
+        }
+
+        if (user.IsActive)
+        {
+            return ServiceResult.Fail("Your account is currently active and does not require an appeal.");
+        }
+
+        var hasPending = await _dbContext.AccountAppeals
+            .AnyAsync(a => a.UserId == userId && a.Status == AppealStatus.Pending);
+
+        if (hasPending)
+        {
+            return ServiceResult.Fail("You already have a pending appeal under review by an administrator. Please wait for a decision.");
+        }
+
+        var appeal = new AccountAppeal
+        {
+            UserId = userId,
+            RestrictionReason = user.SuspensionReason,
+            Description = description.Trim(),
+            Status = AppealStatus.Pending,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        await _dbContext.AccountAppeals.AddAsync(appeal);
+        await _dbContext.SaveChangesAsync();
+
+        _logger.LogInformation("User {UserId} submitted an account restriction appeal (AppealId: {AppealId})", userId, appeal.AppealId);
+        return ServiceResult.Ok();
+    }
+
+    public async Task<AppealListViewModel> GetAppealsAsync(AppealStatus? statusFilter)
+    {
+        var allCounts = await _dbContext.AccountAppeals
+            .AsNoTracking()
+            .GroupBy(a => a.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync();
+
+        var query = _dbContext.AccountAppeals
+            .Include(a => a.User)
+                .ThenInclude(u => u.StudentProfile)
+            .Include(a => a.ReviewedByAdmin)
+            .AsNoTracking()
+            .AsQueryable();
+
+        if (statusFilter.HasValue)
+        {
+            query = query.Where(a => a.Status == statusFilter.Value);
+        }
+
+        var appeals = await query
+            .OrderByDescending(a => a.CreatedAt)
+            .ToListAsync();
+
+        return new AppealListViewModel
+        {
+            Appeals = appeals,
+            StatusFilter = statusFilter,
+            PendingCount = allCounts.FirstOrDefault(c => c.Status == AppealStatus.Pending)?.Count ?? 0,
+            ApprovedCount = allCounts.FirstOrDefault(c => c.Status == AppealStatus.Approved)?.Count ?? 0,
+            RejectedCount = allCounts.FirstOrDefault(c => c.Status == AppealStatus.Rejected)?.Count ?? 0
+        };
+    }
+
+    public async Task<ServiceResult> ApproveAppealAsync(int appealId, string? adminNotes, int adminId, string? ipAddress)
+    {
+        var appeal = await _dbContext.AccountAppeals
+            .Include(a => a.User)
+            .FirstOrDefaultAsync(a => a.AppealId == appealId);
+
+        if (appeal == null)
+        {
+            return ServiceResult.Fail("Appeal not found.");
+        }
+
+        if (appeal.Status != AppealStatus.Pending)
+        {
+            return ServiceResult.Fail("This appeal has already been reviewed.");
+        }
+
+        var now = DateTime.UtcNow;
+        appeal.Status = AppealStatus.Approved;
+        appeal.AdminNotes = string.IsNullOrWhiteSpace(adminNotes) ? "Appeal approved. Account reactivated." : adminNotes.Trim();
+        appeal.ReviewedByAdminId = adminId;
+        appeal.ReviewedAt = now;
+
+        // Restore user account access
+        appeal.User.IsActive = true;
+        appeal.User.SuspensionReason = null;
+        appeal.User.SuspendedAt = null;
+        appeal.User.SuspendedByAdminId = null;
+
+        // Notify the user
+        await _dbContext.Notifications.AddAsync(new Notification
+        {
+            UserId = appeal.UserId,
+            Title = "Account Appeal Approved",
+            Message = "Your restriction appeal was approved by an administrator. Your CampusBook account is active again.",
+            Type = NotificationType.General,
+            IsRead = false,
+            CreatedAt = now
+        });
+
+        await _dbContext.SaveChangesAsync();
+        _permissionService.InvalidateUserPermissionsCache(appeal.UserId);
+
+        await _auditLogService.LogAsync(
+            adminId,
+            "Appeal.Approved",
+            "AccountAppeal",
+            appealId.ToString(),
+            $"Approved appeal for User {appeal.UserId} ({appeal.User.Email}). Notes: {appeal.AdminNotes}",
+            ipAddress);
+
+        return ServiceResult.Ok();
+    }
+
+    public async Task<ServiceResult> RejectAppealAsync(int appealId, string adminNotes, int adminId, string? ipAddress)
+    {
+        if (string.IsNullOrWhiteSpace(adminNotes))
+        {
+            return ServiceResult.Fail("Please provide notes explaining why the appeal was rejected.");
+        }
+
+        var appeal = await _dbContext.AccountAppeals
+            .Include(a => a.User)
+            .FirstOrDefaultAsync(a => a.AppealId == appealId);
+
+        if (appeal == null)
+        {
+            return ServiceResult.Fail("Appeal not found.");
+        }
+
+        if (appeal.Status != AppealStatus.Pending)
+        {
+            return ServiceResult.Fail("This appeal has already been reviewed.");
+        }
+
+        appeal.Status = AppealStatus.Rejected;
+        appeal.AdminNotes = adminNotes.Trim();
+        appeal.ReviewedByAdminId = adminId;
+        appeal.ReviewedAt = DateTime.UtcNow;
+
+        await _dbContext.SaveChangesAsync();
+
+        await _auditLogService.LogAsync(
+            adminId,
+            "Appeal.Rejected",
+            "AccountAppeal",
+            appealId.ToString(),
+            $"Rejected appeal for User {appeal.UserId} ({appeal.User.Email}). Notes: {appeal.AdminNotes}",
+            ipAddress);
+
         return ServiceResult.Ok();
     }
 

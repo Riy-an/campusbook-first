@@ -1,0 +1,64 @@
+@model CampusBook.Facade.ViewModels.Admin.SubmitAppealViewModel
+@{
+    ViewData["Title"] = "Account Restriction Appeal";
+    ViewData["HideSidebar"] = true;
+}
+
+<div class="row justify-content-center py-4">
+    <div class="col-md-8 col-lg-6">
+        <div class="neu-card p-4 p-md-5">
+            <div class="text-center mb-4">
+                <div class="stat-icon-wrapper mx-auto mb-3 text-danger" style="width: 64px; height: 64px; font-size: 2rem;">
+                    <span><i class="bi bi-envelope-exclamation"></i></span>
+                </div>
+                <h2 class="h4 fw-bold mb-1">Appeal Account Restriction</h2>
+                <p class="text-muted small">
+                    Submit a review request to the CampusBook administrator to restore your account access.
+                </p>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.RestrictionReason))
+            {
+                <div class="alert alert-warning small mb-4">
+                    <strong>Restriction Reason:</strong> @Model.RestrictionReason
+                </div>
+            }
+
+            <form asp-controller="Account" asp-action="Appeal" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="RestrictionReason" />
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger small mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" placeholder="your.email@gmail.com" autocomplete="username" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label"></label>
+                    <input asp-for="Password" class="form-control" placeholder="Enter your password to verify identity" autocomplete="current-password" />
+                    <div class="form-text small text-muted">We verify your password so only you can submit an appeal for your account.</div>
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" class="form-control" rows="5"
+                              placeholder="Please explain why you believe the restriction should be lifted, clarify any misunderstandings, and describe how you will follow CampusBook community guidelines..."></textarea>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+
+                <div class="d-grid gap-2 mb-3">
+                    <button type="submit" class="btn btn-primary py-2">Submit Appeal for Admin Review</button>
+                    <a asp-action="Login" class="btn btn-neu text-center">Back to Sign In</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

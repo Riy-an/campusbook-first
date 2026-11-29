@@ -43,6 +43,23 @@
                     <span class="fw-semibold">@Model.MemberSince.ToDateText()</span>
                 </li>
             </ul>
+
+            @{
+                var viewerId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            }
+            @if (User.Identity?.IsAuthenticated == true && viewerId != Model.UserId.ToString())
+            {
+                <div class="mt-3 pt-3 border-top">
+                    <a asp-controller="Reports" asp-action="Create"
+                       asp-route-targetType="@CampusBook.Entities.ReportTargetType.User"
+                       asp-route-targetId="@Model.UserId"
+                       asp-route-targetTitle="@Model.FullName"
+                       asp-route-returnUrl="@Context.Request.Path"
+                       class="btn btn-outline-danger btn-sm w-100">
+                        <i class="bi bi-flag me-1"></i> Report User
+                    </a>
+                </div>
+            }
         </div>
     </div>
 
@@ -54,7 +71,7 @@
         @if (!Model.AvailableListings.Any())
         {
             <div class="card card-campus shadow-sm p-5 text-center text-muted">
-                <span class="fs-1 mb-2">📚</span>
+                <span class="fs-1 mb-2"><i class="bi bi-book"></i></span>
                 <p class="mb-0">This student currently has no available books listed.</p>
             </div>
         }
@@ -73,7 +90,7 @@
                                 else
                                 {
                                     <div class="book-cover-placeholder">
-                                        <span class="fs-2">📖</span>
+                                        <span class="fs-2"><i class="bi bi-journal-bookmark"></i></span>
                                         <span class="small">No Cover Image</span>
                                     </div>
                                 }

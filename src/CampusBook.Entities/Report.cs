@@ -10,6 +10,9 @@ public class Report
     public ReportTargetType TargetType { get; set; }
     public int TargetId { get; set; }
 
+    public int? ReportedUserId { get; set; }
+    public virtual User? ReportedUser { get; set; }
+
     public string Reason { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
 

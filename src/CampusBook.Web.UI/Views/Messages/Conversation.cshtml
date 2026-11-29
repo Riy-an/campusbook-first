@@ -46,7 +46,7 @@
         @if (!Model.Messages.Any())
         {
             <div class="text-center text-muted py-5">
-                <span class="fs-1 d-block mb-2">👋</span>
+                <span class="fs-1 d-block mb-2 text-primary"><i class="bi bi-chat-square-text"></i></span>
                 <p class="small mb-0">No messages yet. Send a message to coordinate where and when to meet on campus!</p>
             </div>
         }
@@ -75,7 +75,7 @@
         @if (Model.IsExchangeCompleted)
         {
             <div class="alert alert-secondary py-2 small mb-0 text-center">
-                🔒 This exchange is completed. Conversation is in read-only mode.
+                <i class="bi bi-lock"></i> This exchange is completed. Conversation is in read-only mode.
             </div>
         }
         else

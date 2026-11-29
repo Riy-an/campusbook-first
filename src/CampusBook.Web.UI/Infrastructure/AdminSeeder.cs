@@ -17,14 +17,17 @@ public static class AdminSeeder
         try
         {
             // Check if any Admin user exists
-            var adminExists = await dbContext.Users.AnyAsync(u => u.RoleId == 2);
-            if (!adminExists)
+            var existingAdmin = await dbContext.Users
+                .Include(u => u.StudentProfile)
+                .FirstOrDefaultAsync(u => u.RoleId == 2);
+
+            if (existingAdmin == null)
             {
                 var adminUser = new User
                 {
                     FullName = "System Administrator",
                     StudentId = "ADMIN-001",
-                    Email = "admin@campusbook.edu",
+                    Email = "admin@gmail.com",
                     RoleId = 2, // Admin Role
                     IsEmailConfirmed = true,
                     IsActive = true,
@@ -33,12 +36,12 @@ public static class AdminSeeder
                     {
                         Department = "Administration",
                         Batch = "STAFF",
-                        UniversityEmail = "admin@campusbook.edu",
+                        UniversityEmail = "admin@gmail.com",
                         UpdatedAt = DateTime.UtcNow
                     }
                 };
 
-                adminUser.PasswordHash = passwordHasher.HashPassword(adminUser, "Admin@123456");
+                adminUser.PasswordHash = passwordHasher.HashPassword(adminUser, "123456");
 
                 // Assign to Admin Permission Group (GroupId = 2)
                 adminUser.UserPermissions.Add(new UserPermission
@@ -50,7 +53,20 @@ public static class AdminSeeder
 
                 await dbContext.Users.AddAsync(adminUser);
                 await dbContext.SaveChangesAsync();
-                logger.LogInformation("Initial administrator account created: admin@campusbook.edu");
+                logger.LogInformation("Initial administrator account created: admin@gmail.com");
+            }
+            else if (string.Equals(existingAdmin.Email, "admin@campusbook.edu", StringComparison.OrdinalIgnoreCase))
+            {
+                existingAdmin.Email = "admin@gmail.com";
+                existingAdmin.PasswordHash = passwordHasher.HashPassword(existingAdmin, "123456");
+                if (existingAdmin.StudentProfile != null)
+                {
+                    existingAdmin.StudentProfile.UniversityEmail = "admin@gmail.com";
+                    existingAdmin.StudentProfile.UpdatedAt = DateTime.UtcNow;
+                }
+
+                await dbContext.SaveChangesAsync();
+                logger.LogInformation("Updated default administrator credentials to: admin@gmail.com");
             }
         }
         catch (Exception ex)

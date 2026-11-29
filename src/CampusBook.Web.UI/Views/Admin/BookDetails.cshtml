@@ -101,7 +101,7 @@
                     <form asp-action="ApproveBook" asp-route-id="@Model.BookId" method="post" class="mb-3">
                         @Html.AntiForgeryToken()
                         <button type="submit" class="btn btn-success btn-sm w-100" onclick="return confirm('Approve and publish listing to student catalogue?');">
-                            ✅ Approve & Mark Available
+                            <i class="bi bi-check-circle"></i> Approve & Mark Available
                         </button>
                     </form>
                 }
@@ -113,7 +113,7 @@
                         <textarea name="reason" class="form-control form-control-sm" rows="2" placeholder="e.g. Inappropriate content, invalid price..." required></textarea>
                     </div>
                     <button type="submit" class="btn btn-warning btn-sm w-100" onclick="return confirm('Reject listing? It will be removed from catalogue.');">
-                        ⚠️ Reject Listing
+                        <i class="bi bi-exclamation-triangle"></i> Reject Listing
                     </button>
                 </form>
 
@@ -124,7 +124,7 @@
                         <textarea name="reason" class="form-control form-control-sm" rows="2" placeholder="Reason for archival..." required></textarea>
                     </div>
                     <button type="submit" class="btn btn-outline-danger btn-sm w-100" onclick="return confirm('Archive listing?');">
-                        🚫 Archive Listing
+                        <i class="bi bi-slash-circle"></i> Archive Listing
                     </button>
                 </form>
             </div>

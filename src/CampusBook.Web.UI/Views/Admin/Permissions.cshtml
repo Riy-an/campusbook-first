@@ -1,99 +1,342 @@
+@model CampusBook.Facade.ViewModels.Admin.PermissionManagementViewModel
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Permissions Management";
-    var groups = ViewBag.Groups as IEnumerable<CampusBook.Entities.PermissionGroup> ?? Enumerable.Empty<CampusBook.Entities.PermissionGroup>();
-    var permissions = ViewBag.Permissions as IEnumerable<CampusBook.Entities.Permission> ?? Enumerable.Empty<CampusBook.Entities.Permission>();
+    ViewData["Title"] = "Permissions & Roles Management";
+    var rolePermMapJson = System.Text.Json.JsonSerializer.Serialize(
+        Model.Groups.ToDictionary(
+            g => g.PermissionGroupId.ToString(),
+            g => g.GroupMaps.Select(gm => gm.PermissionId).ToList()));
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 pb-2 border-bottom">
     <div>
-        <h2 class="h4 fw-bold mb-1">Authorization & Permissions Matrix</h2>
-        <p class="text-muted small mb-0">Inspect database-driven system roles, group mappings, and discrete permission catalog.</p>
+        <h2 class="h4 fw-bold mb-1">Authorization, Roles &amp; Permissions</h2>
+        <p class="text-muted small mb-0">Create custom roles, assign access by user email using checkboxes, and review or edit granted permissions.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="#assignUserSection" class="btn btn-primary btn-sm">Assign by Email</a>
+        <a href="#createRoleSection" class="btn btn-neu btn-sm">+ Create New Role</a>
+        <a href="#userAccessListSection" class="btn btn-neu btn-sm">User Access List (@Model.UserAccessList.Count)</a>
     </div>
 </div>
 
-<div class="row g-4">
-    <!-- Groups -->
-    <div class="col-lg-5">
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white py-3">
-                <h5 class="card-title h6 fw-bold mb-0">System Permission Groups</h5>
-            </div>
-            <div class="card-body">
-                <ul class="list-group list-group-flush small">
-                    @foreach (var g in groups)
+<!-- 1. Assign Permissions to User by Email (Checkbox Matrix) -->
+<div id="assignUserSection" class="neu-card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-3 mb-3">
+        <div>
+            <h5 class="h6 fw-bold mb-1">Assign Roles &amp; Permissions by Email</h5>
+            <p class="text-muted small mb-0">Enter a user's email address, pick roles (optional), and check the exact permissions they should have.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-neu btn-sm" onclick="toggleAllCheckboxes('#assignUserForm .assign-perm-cb', true)">Check All</button>
+            <button type="button" class="btn btn-neu btn-sm" onclick="toggleAllCheckboxes('#assignUserForm .assign-perm-cb', false)">Clear All</button>
+        </div>
+    </div>
+
+    <form id="assignUserForm" asp-action="SaveUserAccess" method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-5">
+                <label class="form-label small fw-bold">User Email Address</label>
+                <input type="email" name="email" list="campusbookUserEmails" class="form-control" placeholder="e.g. student@gmail.com" required />
+                <datalist id="campusbookUserEmails">
+                    @foreach (var email in Model.AllUserEmails)
                     {
-                        <li class="list-group-item px-0">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="fw-bold fs-6">@g.GroupName</span>
+                        <option value="@email"></option>
+                    }
+                </datalist>
+                <div class="form-text small text-muted">Start typing to select a registered user email.</div>
+            </div>
+
+            <div class="col-md-7">
+                <label class="form-label small fw-bold">Assign Role(s) <span class="text-muted fw-normal">(checking a role auto-selects its permissions)</span></label>
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach (var g in Model.Groups)
+                    {
+                        <label class="btn btn-neu btn-sm d-inline-flex align-items-center gap-2 mb-0" style="cursor: pointer;">
+                            <input type="checkbox" class="form-check-input m-0 assign-role-cb" name="selectedGroupIds" value="@g.PermissionGroupId"
+                                   onchange="applyRolePresetToForm('#assignUserForm', '.assign-role-cb', '.assign-perm-cb')" />
+                            <span>@g.GroupName</span>
+                            <span class="badge bg-secondary-subtle text-dark">@g.GroupMaps.Count</span>
+                        </label>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <label class="form-label small fw-bold mb-2">Granular Permissions (Checkboxes by Module)</label>
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-4">
+            @foreach (var moduleGroup in Model.PermissionsByModule)
+            {
+                <div class="col">
+                    <div class="p-3 rounded-3 border h-100" style="background: var(--cb-surface-alt);">
+                        <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                            <span class="fw-bold small text-primary">@moduleGroup.Key</span>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small"
+                                    onclick="toggleModuleCheckboxes(this, '.assign-perm-cb')">Toggle All</button>
+                        </div>
+                        @foreach (var p in moduleGroup.Value)
+                        {
+                            <div class="form-check mb-1">
+                                <input class="form-check-input assign-perm-cb" type="checkbox"
+                                       name="selectedPermissionIds" value="@p.PermissionId"
+                                       id="assign_perm_@p.PermissionId" />
+                                <label class="form-check-label small" for="assign_perm_@p.PermissionId" title="@p.Description">
+                                    <span class="fw-semibold">@p.Name</span>
+                                    <span class="d-block text-muted" style="font-size: 0.74rem;">@p.Description</span>
+                                </label>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <button type="submit" class="btn btn-primary px-4">Save User Permissions</button>
+    </form>
+</div>
+
+<!-- 2. Existing Roles & Create New Role -->
+<div class="row g-4 mb-4">
+    <!-- Existing Roles List -->
+    <div class="col-lg-5">
+        <div class="neu-card p-4 h-100">
+            <h5 class="h6 fw-bold mb-3 border-bottom pb-2">Roles &amp; Permission Groups (@Model.Groups.Count())</h5>
+            <div class="d-flex flex-column gap-3">
+                @foreach (var g in Model.Groups)
+                {
+                    <div class="p-3 rounded-3 border" style="background: var(--cb-surface-alt);">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <div>
+                                <span class="fw-bold">@g.GroupName</span>
                                 @if (g.IsSystem)
                                 {
-                                    <span class="badge bg-secondary">System Role</span>
+                                    <span class="badge bg-secondary ms-1">System</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-info text-dark ms-1">Custom</span>
+                                }
+                                <span class="badge bg-primary-subtle text-primary ms-1">@g.GroupMaps.Count perms</span>
+                            </div>
+                            <div class="d-flex gap-1">
+                                <a asp-action="EditRole" asp-route-id="@g.PermissionGroupId" class="btn btn-neu btn-sm py-0 px-2">Edit</a>
+                                @if (!g.IsSystem)
+                                {
+                                    <form asp-action="DeleteRole" asp-route-id="@g.PermissionGroupId" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2"
+                                                onclick="return confirm('Delete custom role @g.GroupName?');">
+                                            Delete
+                                        </button>
+                                    </form>
                                 }
                             </div>
-                            <div class="text-muted">@g.Description</div>
-                        </li>
-                    }
-                </ul>
-            </div>
-        </div>
-
-        <!-- Assign Group Form -->
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-dark text-white py-3">
-                <h5 class="card-title h6 fw-bold mb-0">Assign Group to User</h5>
-            </div>
-            <div class="card-body">
-                <form asp-action="AssignGroup" method="post">
-                    @Html.AntiForgeryToken()
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold">Target User ID:</label>
-                        <input type="number" name="userId" class="form-control form-control-sm" placeholder="e.g. 5" required />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold">Select Role Group:</label>
-                        <select name="groupName" class="form-select form-select-sm" required>
-                            @foreach (var g in groups)
+                        </div>
+                        <p class="text-muted small mb-2">@(g.Description ?? "No description provided.")</p>
+                        <div class="d-flex flex-wrap gap-1">
+                            @foreach (var gm in g.GroupMaps.Take(6))
                             {
-                                <option value="@g.GroupName">@g.GroupName</option>
+                                <span class="badge bg-light text-dark border" style="font-size: 0.7rem;">@gm.Permission?.Name</span>
                             }
-                        </select>
+                            @if (g.GroupMaps.Count > 6)
+                            {
+                                <span class="badge bg-secondary-subtle text-dark" style="font-size: 0.7rem;">+@(g.GroupMaps.Count - 6) more</span>
+                            }
+                        </div>
                     </div>
-                    <button type="submit" class="btn btn-sm btn-primary w-100" onclick="return confirm('Assign group to user?');">
-                        Assign Group
-                    </button>
-                </form>
+                }
             </div>
         </div>
     </div>
 
-    <!-- Permissions Catalog -->
-    <div class="col-lg-7">
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white py-3">
-                <h5 class="card-title h6 fw-bold mb-0">Catalog of Discrete Permissions (@permissions.Count())</h5>
+    <!-- Create New Role -->
+    <div id="createRoleSection" class="col-lg-7">
+        <div class="neu-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                <h5 class="h6 fw-bold mb-0">Create New Role</h5>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-neu btn-sm" onclick="toggleAllCheckboxes('#createRoleForm .role-perm-cb', true)">Check All</button>
+                    <button type="button" class="btn btn-neu btn-sm" onclick="toggleAllCheckboxes('#createRoleForm .role-perm-cb', false)">Clear</button>
+                </div>
             </div>
-            <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
-                <table class="table table-hover table-sm align-middle mb-0 small">
-                    <thead class="table-light sticky-top">
-                        <tr>
-                            <th>Module</th>
-                            <th>Permission Name</th>
-                            <th>Description</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var p in permissions)
-                        {
-                            <tr>
-                                <td><span class="badge bg-light text-dark border">@p.Module</span></td>
-                                <td class="fw-bold font-monospace text-primary">@p.Name</td>
-                                <td class="text-muted">@p.Description</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+
+            <form id="createRoleForm" asp-action="CreateRole" method="post">
+                @Html.AntiForgeryToken()
+                <div class="row g-3 mb-3">
+                    <div class="col-md-5">
+                        <label class="form-label small fw-bold">Role Name</label>
+                        <input type="text" name="groupName" class="form-control form-control-sm" placeholder="e.g. BookModerator" required maxlength="50" />
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label small fw-bold">Description</label>
+                        <input type="text" name="description" class="form-control form-control-sm" placeholder="Short summary of what this role can do" maxlength="250" />
+                    </div>
+                </div>
+
+                <label class="form-label small fw-bold mb-2">Select Permissions for New Role</label>
+                <div class="row row-cols-1 row-cols-md-2 g-2 mb-3" style="max-height: 380px; overflow-y: auto;">
+                    @foreach (var moduleGroup in Model.PermissionsByModule)
+                    {
+                        <div class="col">
+                            <div class="p-2 rounded-3 border h-100" style="background: var(--cb-surface-alt);">
+                                <div class="d-flex justify-content-between align-items-center border-bottom pb-1 mb-1">
+                                    <span class="fw-bold small text-primary">@moduleGroup.Key</span>
+                                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 0.72rem;"
+                                            onclick="toggleModuleCheckboxes(this, '.role-perm-cb')">Toggle</button>
+                                </div>
+                                @foreach (var p in moduleGroup.Value)
+                                {
+                                    <div class="form-check mb-0">
+                                        <input class="form-check-input role-perm-cb" type="checkbox"
+                                               name="selectedPermissionIds" value="@p.PermissionId"
+                                               id="newrole_perm_@p.PermissionId" />
+                                        <label class="form-check-label" style="font-size: 0.78rem;" for="newrole_perm_@p.PermissionId" title="@p.Description">
+                                            @p.Name
+                                        </label>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-sm px-4">+ Create Role</button>
+            </form>
         </div>
     </div>
 </div>
+
+<!-- 3. Detailed List of Users & Granted Access -->
+<div id="userAccessListSection" class="neu-card p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-3 mb-3">
+        <div>
+            <h5 class="h6 fw-bold mb-1">User Access Detail List</h5>
+            <p class="text-muted small mb-0">Inspect every user's assigned roles and granted permissions, and click Edit Access to update them.</p>
+        </div>
+        <div style="min-width: 240px;">
+            <input type="text" id="userAccessSearch" class="form-control form-control-sm" placeholder="Filter by name or email..." onkeyup="filterUserAccessTable()" />
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table id="userAccessTable" class="table table-hover table-sm align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>User</th>
+                    <th>Email</th>
+                    <th>Roles / Groups</th>
+                    <th>Granted Access</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model.UserAccessList)
+                {
+                    <tr class="user-access-row">
+                        <td>
+                            <div class="fw-bold">@u.FullName</div>
+                            <div class="text-muted" style="font-size: 0.75rem;">
+                                ID: @u.StudentId
+                                @if (!u.IsActive)
+                                {
+                                    <span class="badge bg-danger ms-1">Restricted</span>
+                                }
+                            </div>
+                        </td>
+                        <td class="font-monospace">@u.Email</td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var grp in u.AssignedGroups)
+                                {
+                                    <span class="badge bg-primary-subtle text-primary border">@grp</span>
+                                }
+                            </div>
+                            @if (u.DirectGrantCount > 0 || u.DirectRevokeCount > 0)
+                            {
+                                <div class="mt-1" style="font-size: 0.72rem;">
+                                    @if (u.DirectGrantCount > 0)
+                                    {
+                                        <span class="text-success fw-semibold">+@u.DirectGrantCount custom</span>
+                                    }
+                                    @if (u.DirectRevokeCount > 0)
+                                    {
+                                        <span class="text-danger fw-semibold ms-1">-@u.DirectRevokeCount revoked</span>
+                                    }
+                                </div>
+                            }
+                        </td>
+                        <td style="max-width: 380px;">
+                            <div class="fw-semibold text-secondary mb-1">@u.EffectivePermissions.Count permissions granted</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var perm in u.EffectivePermissions.Take(5))
+                                {
+                                    <span class="badge bg-light text-dark border" style="font-size: 0.7rem;">@perm</span>
+                                }
+                                @if (u.EffectivePermissions.Count > 5)
+                                {
+                                    <details class="d-inline">
+                                        <summary class="badge bg-secondary-subtle text-dark" style="cursor: pointer; font-size: 0.7rem;">
+                                            +@(u.EffectivePermissions.Count - 5) more
+                                        </summary>
+                                        <div class="d-flex flex-wrap gap-1 mt-1">
+                                            @foreach (var perm in u.EffectivePermissions.Skip(5))
+                                            {
+                                                <span class="badge bg-light text-dark border" style="font-size: 0.7rem;">@perm</span>
+                                            }
+                                        </div>
+                                    </details>
+                                }
+                            </div>
+                        </td>
+                        <td class="text-end">
+                            <a asp-action="EditUserAccess" asp-route-id="@u.UserId" class="btn btn-neu btn-sm">
+                                <i class="bi bi-pencil"></i> Edit Access
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const rolePermissionsMap = @Html.Raw(rolePermMapJson);
+
+        function toggleAllCheckboxes(selector, checked) {
+            document.querySelectorAll(selector).forEach(cb => cb.checked = checked);
+        }
+
+        function toggleModuleCheckboxes(btn, checkboxSelector) {
+            const container = btn.closest('.rounded-3');
+            if (!container) return;
+            const cbs = Array.from(container.querySelectorAll(checkboxSelector));
+            const allChecked = cbs.every(cb => cb.checked);
+            cbs.forEach(cb => cb.checked = !allChecked);
+        }
+
+        function applyRolePresetToForm(formSelector, roleSelector, permSelector) {
+            const form = document.querySelector(formSelector);
+            if (!form) return;
+            const selectedRoleIds = Array.from(form.querySelectorAll(roleSelector + ':checked')).map(cb => cb.value);
+            const permSet = new Set();
+            selectedRoleIds.forEach(rid => {
+                (rolePermissionsMap[rid] || []).forEach(pid => permSet.add(String(pid)));
+            });
+            form.querySelectorAll(permSelector).forEach(cb => {
+                cb.checked = permSet.has(cb.value);
+            });
+        }
+
+        function filterUserAccessTable() {
+            const q = (document.getElementById('userAccessSearch').value || '').toLowerCase().trim();
+            document.querySelectorAll('#userAccessTable .user-access-row').forEach(row => {
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(q) ? '' : 'none';
+            });
+        }
+    </script>
+}
