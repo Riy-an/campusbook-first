@@ -1,6 +1,10 @@
 @using Microsoft.AspNetCore.Identity
 @{
-    var hideSidebar = (ViewData["HideSidebar"] as bool?) == true;
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var isGuestOnPublicCatalog = User.Identity?.IsAuthenticated != true &&
+        (string.Equals(currentController, "Books", StringComparison.OrdinalIgnoreCase) ||
+         string.Equals(currentController, "WantedBooks", StringComparison.OrdinalIgnoreCase));
+    var hideSidebar = ((ViewData["HideSidebar"] as bool?) == true) || isGuestOnPublicCatalog;
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -13,6 +17,14 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body class="@(hideSidebar ? "cb-no-sidebar" : "")">
+    @if (!hideSidebar)
+    {
+        <script>
+            if (window.innerWidth >= 992 && localStorage.getItem("cb-sidebar-collapsed") === "true") {
+                document.body.classList.add("cb-sidebar-collapsed");
+            }
+        </script>
+    }
     <div class="cb-app-layout">
         @if (!hideSidebar)
         {

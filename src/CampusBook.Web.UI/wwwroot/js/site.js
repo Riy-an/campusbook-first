@@ -42,13 +42,8 @@
 
         function updateToggleIcon(collapsed) {
             if (!desktopToggle) return;
-            const icon = desktopToggle.querySelector(".cb-toggle-icon");
-            if (icon) {
-                icon.innerHTML = collapsed
-                    ? '<i class="bi bi-chevron-right"></i>'
-                    : '<i class="bi bi-chevron-left"></i>';
-            }
             desktopToggle.setAttribute("title", collapsed ? "Expand Sidebar" : "Collapse Sidebar");
+            desktopToggle.setAttribute("aria-expanded", (!collapsed).toString());
         }
 
         // 3. Mobile Drawer Toggle (Open / Close)
