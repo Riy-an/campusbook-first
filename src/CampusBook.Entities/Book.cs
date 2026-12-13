@@ -31,6 +31,14 @@ public class Book
     public DateTime? ModeratedAt { get; set; }
     public int? ModeratedByAdminId { get; set; }
 
+    // Exclusive Auction fields
+    public bool IsExclusive { get; set; } = false;
+    public DateTime? AuctionEndsAt { get; set; }
+    public decimal? CurrentHighestBid { get; set; }
+    public int? HighestBidderId { get; set; }
+    public virtual User? HighestBidder { get; set; }
+    public bool AuctionFinalized { get; set; } = false;
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
 
@@ -40,5 +48,6 @@ public class Book
     public virtual ICollection<BookRequest> Requests { get; set; } = new List<BookRequest>();
     public virtual ICollection<WishlistItem> WishlistItems { get; set; } = new List<WishlistItem>();
     public virtual ICollection<ExchangeOffer> ExchangeOffersAsOfferedListing { get; set; } = new List<ExchangeOffer>();
+    public virtual ICollection<BookBid> Bids { get; set; } = new List<BookBid>();
 }
 

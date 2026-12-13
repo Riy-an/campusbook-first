@@ -45,8 +45,12 @@ public class BookCreateViewModel
     public ExchangeType ExchangeType { get; set; } = ExchangeType.Sale;
 
     [Range(0, 99999.99, ErrorMessage = "Price must be a positive number.")]
-    [Display(Name = "Price (৳)")]
+    [Display(Name = "Price / Base Bid Price (৳)")]
     public decimal Price { get; set; }
+
+    [Range(1, 720, ErrorMessage = "Auction duration must be between 1 and 720 hours (30 days).")]
+    [Display(Name = "Auction Duration (Hours)")]
+    public int AuctionDurationHours { get; set; } = 24;
 
     [Required(ErrorMessage = "Description is required.")]
     [StringLength(2500, ErrorMessage = "Description cannot exceed 2500 characters.")]
@@ -97,7 +101,28 @@ public class BookDetailsViewModel
     public bool IsViewerAuthenticated { get; set; }
     public bool IsOwner { get; set; }
     public bool HasActiveRequest { get; set; }
-    public bool CanRequest => IsViewerAuthenticated && !IsOwner && Status == BookStatus.Available && !HasActiveRequest;
+    public bool CanRequest => !IsExclusive && IsViewerAuthenticated && !IsOwner && Status == BookStatus.Available && !HasActiveRequest;
+
+    // Exclusive Book Auction details
+    public bool IsExclusive { get; set; }
+    public DateTime? AuctionEndsAt { get; set; }
+    public decimal? CurrentHighestBid { get; set; }
+    public int? HighestBidderId { get; set; }
+    public string? HighestBidderName { get; set; }
+    public bool AuctionFinalized { get; set; }
+    public List<BookBidViewModel> Bids { get; set; } = new();
+    public bool IsAuctionActive => IsExclusive && !AuctionFinalized && Status == BookStatus.Available && AuctionEndsAt.HasValue && AuctionEndsAt.Value > DateTime.UtcNow;
+    public decimal MinimumNextBid => CurrentHighestBid.HasValue ? CurrentHighestBid.Value + 1 : Price;
+    public bool CanBid => IsViewerAuthenticated && !IsOwner && IsAuctionActive;
+}
+
+public class BookBidViewModel
+{
+    public int BidId { get; set; }
+    public int BidderId { get; set; }
+    public string BidderName { get; set; } = string.Empty;
+    public decimal Amount { get; set; }
+    public DateTime CreatedAt { get; set; }
 }
 
 public class BookFilterViewModel
@@ -115,6 +140,7 @@ public class BookFilterViewModel
     public int PageSize { get; set; } = 9;
 
     public PaginatedList<BookItemViewModel>? Books { get; set; }
+    public List<BookItemViewModel> ExclusiveBooks { get; set; } = new();
     public IEnumerable<SelectListItem> Categories { get; set; } = new List<SelectListItem>();
     public IEnumerable<SelectListItem> Departments { get; set; } = new List<SelectListItem>();
 }

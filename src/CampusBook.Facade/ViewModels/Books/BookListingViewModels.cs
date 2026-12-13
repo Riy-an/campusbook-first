@@ -36,5 +36,14 @@ public class BookItemViewModel
     public string OwnerName { get; set; } = string.Empty;
     public BookStatus Status { get; set; }
     public DateTime CreatedAt { get; set; }
+
+    // Exclusive Auction info
+    public bool IsExclusive { get; set; }
+    public DateTime? AuctionEndsAt { get; set; }
+    public decimal? CurrentHighestBid { get; set; }
+    public string? HighestBidderName { get; set; }
+    public int BidCount { get; set; }
+    public bool AuctionFinalized { get; set; }
+    public bool IsAuctionActive => IsExclusive && !AuctionFinalized && Status == BookStatus.Available && AuctionEndsAt.HasValue && AuctionEndsAt.Value > DateTime.UtcNow;
 }
 

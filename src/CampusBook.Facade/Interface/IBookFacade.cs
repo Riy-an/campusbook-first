@@ -16,5 +16,9 @@ public interface IBookFacade
     Task<IEnumerable<SelectListItem>> GetUserAvailableBooksDropdownAsync(int userId, int? selectedBookId = null);
     Task<IEnumerable<SelectListItem>> GetCategoriesDropdownAsync(int? selectedCategoryId = null);
     Task<IEnumerable<SelectListItem>> GetDepartmentsDropdownAsync(int? selectedDepartmentId = null);
+
+    // Exclusive Book Auctions
+    Task<List<BookItemViewModel>> GetActiveExclusiveBooksAsync(int take = 6);
+    Task<ServiceResult> PlaceBidAsync(int bookId, int bidderId, decimal bidAmount);
 }
 

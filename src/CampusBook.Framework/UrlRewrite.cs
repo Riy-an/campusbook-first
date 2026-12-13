@@ -29,6 +29,7 @@ public static class UrlRewrite
         public const string MyBooks = "books/my-listings";
         public const string Edit = "books/edit/{id}";
         public const string Delete = "books/delete/{id}";
+        public const string PlaceBid = "books/bid/{id}";
     }
 
     public static class Requests

@@ -33,31 +33,124 @@
             </div>
 
             <!-- Price & Exchange Type Box -->
-            <div class="p-3 bg-light rounded-3 border text-center mb-3">
-                <div class="text-muted small text-uppercase fw-semibold mb-1">Exchange Option</div>
-                <div class="d-flex justify-content-center align-items-center gap-2 mb-2">
-                    <span class="badge fs-6 @(Model.ExchangeType switch {
-                        ExchangeType.Donation => "badge-type-donation",
-                        ExchangeType.Sale => "badge-type-sale",
-                        _ => "badge-type-exchange"
-                    })">@Model.ExchangeType</span>
+            @if (Model.IsExclusive)
+            {
+                <div class="exclusive-detail-panel text-center mb-3">
+                    <div class="mb-2">
+                        <span class="badge badge-type-exclusive px-3 py-1">
+                            <i class="bi bi-gem me-1"></i>Exclusive Book Auction
+                        </span>
+                    </div>
 
-                    <span class="fs-5 fw-bold text-primary">@Model.Price.ToPriceText()</span>
+                    @if (Model.IsAuctionActive && Model.AuctionEndsAt.HasValue)
+                    {
+                        <div class="mb-2">
+                            <span class="cb-countdown-pill">
+                                <i class="bi bi-clock"></i>
+                                <span>Ends in: </span>
+                                <span data-auction-end="@Model.AuctionEndsAt.Value.ToString("O")">Loading...</span>
+                            </span>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="badge bg-secondary mb-2 px-3 py-1">Auction Ended</div>
+                    }
+
+                    <div class="d-flex justify-content-between small border-top pt-2 mt-2">
+                        <span class="text-muted">Base Price:</span>
+                        <span class="fw-semibold">৳@Model.Price.ToString("N0")</span>
+                    </div>
+                    <div class="d-flex justify-content-between small mt-1">
+                        <span class="text-muted">Current Highest Bid:</span>
+                        <span class="fs-5 fw-bold text-primary">
+                            @(Model.CurrentHighestBid.HasValue ? $"৳{Model.CurrentHighestBid.Value:N0}" : "No bids yet")
+                        </span>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.HighestBidderName))
+                    {
+                        <div class="small text-muted mt-1">
+                            Leading Bidder: <strong class="text-dark">@Model.HighestBidderName</strong>
+                        </div>
+                    }
+                    <div class="small text-muted mt-1">
+                        Total Bids: <strong>@Model.Bids.Count</strong>
+                    </div>
                 </div>
+            }
+            else
+            {
+                <div class="p-3 bg-light rounded-3 border text-center mb-3">
+                    <div class="text-muted small text-uppercase fw-semibold mb-1">Exchange Option</div>
+                    <div class="d-flex justify-content-center align-items-center gap-2 mb-2">
+                        <span class="badge fs-6 @(Model.ExchangeType switch {
+                            ExchangeType.Donation => "badge-type-donation",
+                            ExchangeType.Sale => "badge-type-sale",
+                            _ => "badge-type-exchange"
+                        })">@Model.ExchangeType</span>
 
-                <div class="small">
-                    Status: <span class="badge @(Model.Status switch {
-                        BookStatus.Available => "badge-status-available",
-                        BookStatus.Reserved => "badge-status-reserved",
-                        BookStatus.Completed => "badge-status-completed",
-                        _ => "badge-status-inactive"
-                    })">@Model.Status</span>
+                        <span class="fs-5 fw-bold text-primary">@Model.Price.ToPriceText()</span>
+                    </div>
+
+                    <div class="small">
+                        Status: <span class="badge @(Model.Status switch {
+                            BookStatus.Available => "badge-status-available",
+                            BookStatus.Reserved => "badge-status-reserved",
+                            BookStatus.Completed => "badge-status-completed",
+                            _ => "badge-status-inactive"
+                        })">@Model.Status</span>
+                    </div>
                 </div>
-            </div>
+            }
 
-            <!-- Request Action Box -->
+            <!-- Request / Auction Bid Action Box -->
             <div class="d-grid gap-2">
-                @if (!Model.IsViewerAuthenticated)
+                @if (Model.IsExclusive)
+                {
+                    if (!Model.IsViewerAuthenticated)
+                    {
+                        <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path" class="btn btn-warning fw-bold text-dark py-2">
+                            <i class="bi bi-hammer me-1"></i> Sign In to Place a Bid
+                        </a>
+                    }
+                    else if (Model.IsOwner)
+                    {
+                        <div class="alert alert-info py-2 small mb-0 text-center">
+                            <i class="bi bi-person"></i> You own this exclusive auction listing.
+                        </div>
+                    }
+                    else if (Model.CanBid)
+                    {
+                        <form asp-controller="Books" asp-action="PlaceBid" asp-route-id="@Model.BookId" method="post" class="p-3 rounded-3 border bg-white text-start">
+                            @Html.AntiForgeryToken()
+                            <label class="form-label small fw-bold mb-1">Your Bid Amount (৳)</label>
+                            <div class="input-group input-group-sm mb-2">
+                                <span class="input-group-text">৳</span>
+                                <input type="number" name="bidAmount" step="1" min="@Model.MinimumNextBid" value="@Model.MinimumNextBid" class="form-control" required />
+                            </div>
+                            <div class="small text-muted mb-2">
+                                Minimum bid: <strong>৳@Model.MinimumNextBid.ToString("N0")</strong>
+                            </div>
+                            <button type="submit" class="btn btn-warning fw-bold text-dark w-100">
+                                <i class="bi bi-hammer me-1"></i> Place Bid Now
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="alert alert-secondary py-2 small mb-0 text-center">
+                            @if (!string.IsNullOrWhiteSpace(Model.HighestBidderName))
+                            {
+                                <span>Auction closed &mdash; Won by <strong>@Model.HighestBidderName</strong> at <strong>৳@((Model.CurrentHighestBid ?? Model.Price).ToString("N0"))</strong>.</span>
+                            }
+                            else
+                            {
+                                <span>This auction has ended without any bids.</span>
+                            }
+                        </div>
+                    }
+                }
+                else if (!Model.IsViewerAuthenticated)
                 {
                     <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path" class="btn btn-campus py-2">
                         Sign In to Request
@@ -154,10 +247,60 @@
                 </div>
             </div>
 
-            <h2 class="h6 fw-bold text-uppercase text-muted border-bottom pb-2 mb-3">Description & Condition Notes</h2>
+            <h2 class="h6 fw-bold text-uppercase text-muted border-bottom pb-2 mb-3">Description &amp; Condition Notes</h2>
             <div class="p-3 bg-light rounded-3 mb-4 text-secondary" style="white-space: pre-line;">
                 @Model.Description
             </div>
+
+            @if (Model.IsExclusive)
+            {
+                <h2 class="h6 fw-bold text-uppercase text-muted border-bottom pb-2 mb-3">
+                    <i class="bi bi-hammer me-1 text-warning"></i> Auction Bid History (@Model.Bids.Count)
+                </h2>
+                @if (Model.Bids.Any())
+                {
+                    <div class="table-responsive mb-4">
+                        <table class="table table-sm table-hover align-middle mb-0 small">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Bidder</th>
+                                    <th>Bid Amount</th>
+                                    <th>Time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{ var rank = 1; }
+                                @foreach (var bid in Model.Bids)
+                                {
+                                    <tr class="@(rank == 1 ? "table-warning fw-bold" : "")">
+                                        <td>
+                                            @if (rank == 1)
+                                            {
+                                                <span class="badge badge-type-exclusive">#1 Highest</span>
+                                            }
+                                            else
+                                            {
+                                                <span>#@rank</span>
+                                            }
+                                        </td>
+                                        <td>@bid.BidderName</td>
+                                        <td class="text-primary fw-bold">৳@bid.Amount.ToString("N0")</td>
+                                        <td class="text-muted">@bid.CreatedAt.ToDateTimeText()</td>
+                                    </tr>
+                                    rank++;
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-light border small text-muted mb-4">
+                        No bids have been placed yet. Be the first to bid starting at <strong>৳@Model.Price.ToString("N0")</strong>!
+                    </div>
+                }
+            }
 
             <!-- Owner Information Box -->
             <div class="card bg-white border rounded-3 p-3 mt-4">

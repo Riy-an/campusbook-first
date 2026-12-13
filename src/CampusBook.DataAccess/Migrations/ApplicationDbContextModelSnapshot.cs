@@ -128,6 +128,12 @@ namespace CampusBook.DataAccess.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BookId"));
 
+                    b.Property<DateTime?>("AuctionEndsAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("AuctionFinalized")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Author")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -146,6 +152,10 @@ namespace CampusBook.DataAccess.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<decimal?>("CurrentHighestBid")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int?>("DepartmentId")
                         .HasColumnType("int");
 
@@ -161,9 +171,15 @@ namespace CampusBook.DataAccess.Migrations
                     b.Property<int>("ExchangeType")
                         .HasColumnType("int");
 
+                    b.Property<int?>("HighestBidderId")
+                        .HasColumnType("int");
+
                     b.Property<string>("ImageUrl")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("IsExclusive")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Isbn")
                         .HasMaxLength(50)
@@ -209,6 +225,8 @@ namespace CampusBook.DataAccess.Migrations
 
                     b.HasIndex("DepartmentId");
 
+                    b.HasIndex("HighestBidderId");
+
                     b.HasIndex("Isbn");
 
                     b.HasIndex("OwnerId");
@@ -217,7 +235,39 @@ namespace CampusBook.DataAccess.Migrations
 
                     b.HasIndex("Status", "CategoryId");
 
+                    b.HasIndex("IsExclusive", "Status", "AuctionEndsAt");
+
                     b.ToTable("Books", (string)null);
+                });
+
+            modelBuilder.Entity("CampusBook.Entities.BookBid", b =>
+                {
+                    b.Property<int>("BidId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BidId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("BidderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BookId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("BidId");
+
+                    b.HasIndex("BidderId");
+
+                    b.HasIndex("BookId", "Amount");
+
+                    b.ToTable("BookBids", (string)null);
                 });
 
             modelBuilder.Entity("CampusBook.Entities.BookCategory", b =>
@@ -2134,6 +2184,11 @@ namespace CampusBook.DataAccess.Migrations
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("CampusBook.Entities.User", "HighestBidder")
+                        .WithMany()
+                        .HasForeignKey("HighestBidderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("CampusBook.Entities.User", "Owner")
                         .WithMany("Books")
                         .HasForeignKey("OwnerId")
@@ -2144,7 +2199,28 @@ namespace CampusBook.DataAccess.Migrations
 
                     b.Navigation("Department");
 
+                    b.Navigation("HighestBidder");
+
                     b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("CampusBook.Entities.BookBid", b =>
+                {
+                    b.HasOne("CampusBook.Entities.User", "Bidder")
+                        .WithMany()
+                        .HasForeignKey("BidderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CampusBook.Entities.Book", "Book")
+                        .WithMany("Bids")
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Bidder");
+
+                    b.Navigation("Book");
                 });
 
             modelBuilder.Entity("CampusBook.Entities.BookRequest", b =>
@@ -2423,6 +2499,8 @@ namespace CampusBook.DataAccess.Migrations
 
             modelBuilder.Entity("CampusBook.Entities.Book", b =>
                 {
+                    b.Navigation("Bids");
+
                     b.Navigation("ExchangeOffersAsOfferedListing");
 
                     b.Navigation("Requests");

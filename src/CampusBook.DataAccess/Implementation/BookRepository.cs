@@ -17,6 +17,9 @@ public class BookRepository : Repository<Book>, IBookRepository
             .Include(b => b.Department)
             .Include(b => b.Owner)
                 .ThenInclude(o => o.StudentProfile)
+            .Include(b => b.HighestBidder)
+            .Include(b => b.Bids)
+                .ThenInclude(bid => bid.Bidder)
             .FirstOrDefaultAsync(b => b.BookId == bookId);
     }
 
@@ -54,6 +57,8 @@ public class BookRepository : Repository<Book>, IBookRepository
             .Include(b => b.Category)
             .Include(b => b.Department)
             .Include(b => b.Owner)
+            .Include(b => b.HighestBidder)
+            .Include(b => b.Bids)
             .Where(b => b.Status == BookStatus.Available && b.ExchangeType != ExchangeType.Donation);
 
         // Search term
@@ -102,13 +107,13 @@ public class BookRepository : Repository<Book>, IBookRepository
             query = query.Where(b => b.Price <= maxPrice.Value);
         }
 
-        // Sorting
+        // Sorting (Exclusive active auctions always appear first on page 1)
         query = sortBy?.ToLower() switch
         {
-            "price_asc" => query.OrderBy(b => b.Price).ThenByDescending(b => b.CreatedAt),
-            "price_desc" => query.OrderByDescending(b => b.Price).ThenByDescending(b => b.CreatedAt),
-            "title" => query.OrderBy(b => b.Title),
-            _ => query.OrderByDescending(b => b.CreatedAt)
+            "price_asc" => query.OrderByDescending(b => b.IsExclusive && !b.AuctionFinalized).ThenBy(b => b.CurrentHighestBid ?? b.Price).ThenByDescending(b => b.CreatedAt),
+            "price_desc" => query.OrderByDescending(b => b.IsExclusive && !b.AuctionFinalized).ThenByDescending(b => b.CurrentHighestBid ?? b.Price).ThenByDescending(b => b.CreatedAt),
+            "title" => query.OrderByDescending(b => b.IsExclusive && !b.AuctionFinalized).ThenBy(b => b.Title),
+            _ => query.OrderByDescending(b => b.IsExclusive && !b.AuctionFinalized).ThenByDescending(b => b.CreatedAt)
         };
 
         var totalCount = await query.CountAsync();
@@ -131,6 +136,127 @@ public class BookRepository : Repository<Book>, IBookRepository
     {
         return await _dbContext.Books
             .CountAsync(b => b.OwnerId == userId && b.Status == BookStatus.Reserved);
+    }
+
+    public async Task<IEnumerable<Book>> GetActiveExclusiveBooksAsync(int take = 6)
+    {
+        var now = DateTime.UtcNow;
+        return await _dbContext.Books
+            .Include(b => b.Category)
+            .Include(b => b.Department)
+            .Include(b => b.Owner)
+            .Include(b => b.HighestBidder)
+            .Include(b => b.Bids)
+            .Where(b => b.IsExclusive &&
+                        !b.AuctionFinalized &&
+                        b.Status == BookStatus.Available &&
+                        b.AuctionEndsAt.HasValue &&
+                        b.AuctionEndsAt.Value > now)
+            .OrderBy(b => b.AuctionEndsAt)
+            .ThenByDescending(b => b.CreatedAt)
+            .Take(take)
+            .ToListAsync();
+    }
+
+    public async Task<BookBid> AddBidAsync(BookBid bid)
+    {
+        await _dbContext.BookBids.AddAsync(bid);
+        await _dbContext.SaveChangesAsync();
+        return bid;
+    }
+
+    public async Task<int> FinalizeExpiredAuctionsAsync()
+    {
+        var now = DateTime.UtcNow;
+        var expiredBooks = await _dbContext.Books
+            .Include(b => b.HighestBidder)
+            .Include(b => b.Owner)
+            .Where(b => b.IsExclusive &&
+                        !b.AuctionFinalized &&
+                        b.Status == BookStatus.Available &&
+                        b.AuctionEndsAt.HasValue &&
+                        b.AuctionEndsAt.Value <= now)
+            .ToListAsync();
+
+        if (expiredBooks.Count == 0)
+        {
+            return 0;
+        }
+
+        foreach (var book in expiredBooks)
+        {
+            book.AuctionFinalized = true;
+            book.UpdatedAt = now;
+
+            if (book.HighestBidderId.HasValue && book.CurrentHighestBid.HasValue)
+            {
+                // Award book to highest bidder and create an accepted BookRequest + Conversation for handover
+                book.Status = BookStatus.Reserved;
+                book.Price = book.CurrentHighestBid.Value;
+
+                var winningRequest = new BookRequest
+                {
+                    BookId = book.BookId,
+                    RequesterId = book.HighestBidderId.Value,
+                    Status = RequestStatus.Accepted,
+                    RequestMessage = $"Won Exclusive Book Auction with highest bid of ৳{book.CurrentHighestBid.Value:N0}.",
+                    CreatedAt = now,
+                    UpdatedAt = now,
+                    Conversation = new Conversation
+                    {
+                        CreatedAt = now
+                    }
+                };
+
+                await _dbContext.BookRequests.AddAsync(winningRequest);
+                await _dbContext.SaveChangesAsync();
+
+                // Notify winner
+                await _dbContext.Notifications.AddAsync(new Notification
+                {
+                    UserId = book.HighestBidderId.Value,
+                    Title = "You Won the Exclusive Auction!",
+                    Message = $"Congratulations! You won \"{book.Title}\" with your highest bid of ৳{book.CurrentHighestBid.Value:N0}. Coordinate handover with the owner now.",
+                    Type = NotificationType.RequestAccepted,
+                    RelatedEntityType = "BookRequest",
+                    RelatedEntityId = winningRequest.RequestId,
+                    NavigationUrl = $"/requests/details/{winningRequest.RequestId}",
+                    CreatedAt = now
+                });
+
+                // Notify owner
+                await _dbContext.Notifications.AddAsync(new Notification
+                {
+                    UserId = book.OwnerId,
+                    Title = "Exclusive Auction Ended — Winner Selected",
+                    Message = $"Your exclusive auction for \"{book.Title}\" ended! Highest bidder {book.HighestBidder?.FullName ?? "Student"} won at ৳{book.CurrentHighestBid.Value:N0}.",
+                    Type = NotificationType.RequestReceived,
+                    RelatedEntityType = "BookRequest",
+                    RelatedEntityId = winningRequest.RequestId,
+                    NavigationUrl = $"/requests/details/{winningRequest.RequestId}",
+                    CreatedAt = now
+                });
+            }
+            else
+            {
+                // No bids placed before deadline
+                book.Status = BookStatus.Inactive;
+                await _dbContext.Notifications.AddAsync(new Notification
+                {
+                    UserId = book.OwnerId,
+                    Title = "Exclusive Auction Expired (No Bids)",
+                    Message = $"Your exclusive auction for \"{book.Title}\" ended without any bids and has been marked inactive.",
+                    Type = NotificationType.BookUnavailable,
+                    RelatedEntityType = "Book",
+                    RelatedEntityId = book.BookId,
+                    NavigationUrl = $"/books/details/{book.BookId}",
+                    CreatedAt = now
+                });
+            }
+        }
+
+        await _dbContext.SaveChangesAsync();
+        return expiredBooks.Count;
     }
 }
 

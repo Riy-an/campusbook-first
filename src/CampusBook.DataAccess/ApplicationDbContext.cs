@@ -16,6 +16,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<BookCategory> BookCategories => Set<BookCategory>();
     public DbSet<Book> Books => Set<Book>();
+    public DbSet<BookBid> BookBids => Set<BookBid>();
     public DbSet<BookRequest> BookRequests => Set<BookRequest>();
     public DbSet<ExchangeOffer> ExchangeOffers => Set<ExchangeOffer>();
     public DbSet<WishlistItem> WishlistItems => Set<WishlistItem>();
@@ -126,6 +127,7 @@ public class ApplicationDbContext : DbContext
             entity.Property(b => b.Edition).HasMaxLength(50);
             entity.Property(b => b.CourseCode).HasMaxLength(50);
             entity.Property(b => b.Price).HasPrecision(18, 2);
+            entity.Property(b => b.CurrentHighestBid).HasPrecision(18, 2);
             entity.Property(b => b.Description).IsRequired().HasMaxLength(2500);
             entity.Property(b => b.ImageUrl).HasMaxLength(300);
 
@@ -133,6 +135,7 @@ public class ApplicationDbContext : DbContext
             entity.HasIndex(b => b.Author);
             entity.HasIndex(b => b.Isbn);
             entity.HasIndex(b => new { b.Status, b.CategoryId });
+            entity.HasIndex(b => new { b.IsExclusive, b.Status, b.AuctionEndsAt });
 
             entity.HasOne(b => b.Category)
                 .WithMany(c => c.Books)
@@ -147,6 +150,32 @@ public class ApplicationDbContext : DbContext
             entity.HasOne(b => b.Owner)
                 .WithMany(u => u.Books)
                 .HasForeignKey(b => b.OwnerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(b => b.HighestBidder)
+                .WithMany()
+                .HasForeignKey(b => b.HighestBidderId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // BookBid configuration (Exclusive Book Auctions)
+        modelBuilder.Entity<BookBid>(entity =>
+        {
+            entity.ToTable("BookBids");
+            entity.HasKey(bb => bb.BidId);
+            entity.Property(bb => bb.Amount).HasPrecision(18, 2);
+
+            entity.HasIndex(bb => new { bb.BookId, bb.Amount });
+            entity.HasIndex(bb => bb.BidderId);
+
+            entity.HasOne(bb => bb.Book)
+                .WithMany(b => b.Bids)
+                .HasForeignKey(bb => bb.BookId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(bb => bb.Bidder)
+                .WithMany()
+                .HasForeignKey(bb => bb.BidderId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 

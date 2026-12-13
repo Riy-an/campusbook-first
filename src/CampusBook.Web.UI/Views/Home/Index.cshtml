@@ -1,6 +1,73 @@
 @{
     ViewData["Title"] = "CampusBook - University Book Exchange System";
     ViewData["HideSidebar"] = true;
+    var exclusiveBooks = ViewBag.ExclusiveBooks as List<CampusBook.Facade.ViewModels.Books.BookItemViewModel> ?? new();
+}
+
+@if (exclusiveBooks.Any())
+{
+    <!-- Featured Exclusive Books Live Auction Strip (Top of 1st Page) -->
+    <div class="exclusive-showcase mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <span class="badge badge-type-exclusive mb-1"><i class="bi bi-gem me-1"></i>EXCLUSIVE AUCTIONS</span>
+                <h2 class="h4 fw-bold mb-0 text-white">Featured Exclusive Books — Live Bidding</h2>
+            </div>
+            <a asp-controller="Books" asp-action="Index" asp-route-ExchangeType="ExclusiveAuction" class="btn btn-warning btn-sm fw-bold text-dark">
+                View All Auctions &rarr;
+            </a>
+        </div>
+
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+            @foreach (var ex in exclusiveBooks)
+            {
+                <div class="col">
+                    <div class="exclusive-book-card h-100 d-flex flex-column">
+                        <div class="book-cover-container" style="height: 185px;">
+                            @if (!string.IsNullOrEmpty(ex.ImageUrl))
+                            {
+                                <img src="@ex.ImageUrl" alt="@ex.Title" class="book-cover-img" />
+                            }
+                            else
+                            {
+                                <div class="book-cover-placeholder">
+                                    <span class="fs-2 text-warning"><i class="bi bi-gem"></i></span>
+                                    <span class="small">Exclusive Edition</span>
+                                </div>
+                            }
+                            <div class="position-absolute top-0 start-0 m-2">
+                                <span class="badge badge-type-exclusive"><i class="bi bi-gem me-1"></i>Exclusive</span>
+                            </div>
+                            @if (ex.AuctionEndsAt.HasValue)
+                            {
+                                <div class="position-absolute bottom-0 end-0 m-2">
+                                    <span class="cb-countdown-pill">
+                                        <i class="bi bi-clock"></i>
+                                        <span data-auction-end="@ex.AuctionEndsAt.Value.ToString("O")">Loading...</span>
+                                    </span>
+                                </div>
+                            }
+                        </div>
+                        <div class="p-3 d-flex flex-column flex-grow-1">
+                            <h3 class="h6 fw-bold mb-1 text-truncate">@ex.Title</h3>
+                            <p class="small text-muted mb-2 text-truncate">by @ex.Author</p>
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="text-muted">Base Price:</span>
+                                <span class="fw-semibold">৳@ex.Price.ToString("N0")</span>
+                            </div>
+                            <div class="d-flex justify-content-between small mb-3">
+                                <span class="text-muted">Highest Bid:</span>
+                                <span class="fw-bold text-primary">@(ex.CurrentHighestBid.HasValue ? $"৳{ex.CurrentHighestBid.Value:N0}" : "No bids yet")</span>
+                            </div>
+                            <a asp-controller="Books" asp-action="Details" asp-route-id="@ex.BookId" class="btn btn-warning btn-sm fw-bold text-dark mt-auto w-100">
+                                <i class="bi bi-hammer me-1"></i> Bid Now (@ex.BidCount bids)
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
 }
 
 <!-- Hero Section with Soft Glowing Gradient -->

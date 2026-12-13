@@ -39,6 +39,8 @@ public class BookFacade : IBookFacade
 
     public async Task<BookFilterViewModel> GetCatalogueAsync(BookFilterViewModel filter)
     {
+        await _bookRepository.FinalizeExpiredAuctionsAsync();
+
         filter.PageIndex = Math.Max(1, filter.PageIndex);
         filter.PageSize = filter.PageSize <= 0 ? 9 : filter.PageSize;
 
@@ -54,32 +56,53 @@ public class BookFacade : IBookFacade
             filter.PageIndex,
             filter.PageSize);
 
-        var bookItems = books.Select(b => new BookItemViewModel
-        {
-            BookId = b.BookId,
-            Title = b.Title,
-            Author = b.Author,
-            CategoryName = b.Category?.Name ?? "General",
-            DepartmentName = b.Department?.Name,
-            Condition = b.Condition,
-            ExchangeType = b.ExchangeType,
-            Price = b.Price,
-            ImageUrl = b.ImageUrl,
-            OwnerId = b.OwnerId,
-            OwnerName = b.Owner?.FullName ?? "Student",
-            Status = b.Status,
-            CreatedAt = b.CreatedAt
-        }).ToList();
+        var bookItems = books.Select(MapToItemViewModel).ToList();
 
         filter.Books = new PaginatedList<BookItemViewModel>(bookItems, totalCount, filter.PageIndex, filter.PageSize);
+        if (filter.PageIndex == 1 && !filter.ExchangeType.HasValue)
+        {
+            filter.ExclusiveBooks = await GetActiveExclusiveBooksAsync(6);
+        }
         filter.Categories = await GetCategoriesDropdownAsync(filter.CategoryId);
         filter.Departments = await GetDepartmentsDropdownAsync(filter.DepartmentId);
 
         return filter;
     }
 
+    public async Task<List<BookItemViewModel>> GetActiveExclusiveBooksAsync(int take = 6)
+    {
+        await _bookRepository.FinalizeExpiredAuctionsAsync();
+        var exclusive = await _bookRepository.GetActiveExclusiveBooksAsync(take);
+        return exclusive.Select(MapToItemViewModel).ToList();
+    }
+
+    private static BookItemViewModel MapToItemViewModel(Book b) => new()
+    {
+        BookId = b.BookId,
+        Title = b.Title,
+        Author = b.Author,
+        CategoryName = b.Category?.Name ?? "General",
+        DepartmentName = b.Department?.Name,
+        Condition = b.Condition,
+        ExchangeType = b.ExchangeType,
+        Price = b.Price,
+        ImageUrl = b.ImageUrl,
+        OwnerId = b.OwnerId,
+        OwnerName = b.Owner?.FullName ?? "Student",
+        Status = b.Status,
+        CreatedAt = b.CreatedAt,
+        IsExclusive = b.IsExclusive,
+        AuctionEndsAt = b.AuctionEndsAt,
+        CurrentHighestBid = b.CurrentHighestBid,
+        HighestBidderName = b.HighestBidder?.FullName,
+        BidCount = b.Bids?.Count ?? 0,
+        AuctionFinalized = b.AuctionFinalized
+    };
+
     public async Task<BookDetailsViewModel?> GetBookDetailsAsync(int bookId, int? currentUserId)
     {
+        await _bookRepository.FinalizeExpiredAuctionsAsync();
+
         var book = await _bookRepository.GetBookDetailsAsync(bookId);
         if (book == null) return null;
 
@@ -119,18 +142,125 @@ public class BookFacade : IBookFacade
             OwnerBatch = book.Owner?.StudentProfile?.Batch ?? "Intake",
             IsViewerAuthenticated = currentUserId.HasValue,
             IsOwner = isOwner,
-            HasActiveRequest = hasActiveRequest
+            HasActiveRequest = hasActiveRequest,
+            IsExclusive = book.IsExclusive,
+            AuctionEndsAt = book.AuctionEndsAt,
+            CurrentHighestBid = book.CurrentHighestBid,
+            HighestBidderId = book.HighestBidderId,
+            HighestBidderName = book.HighestBidder?.FullName,
+            AuctionFinalized = book.AuctionFinalized,
+            Bids = book.Bids
+                .OrderByDescending(bid => bid.Amount)
+                .ThenByDescending(bid => bid.CreatedAt)
+                .Select(bid => new BookBidViewModel
+                {
+                    BidId = bid.BidId,
+                    BidderId = bid.BidderId,
+                    BidderName = bid.Bidder?.FullName ?? "Student",
+                    Amount = bid.Amount,
+                    CreatedAt = bid.CreatedAt
+                })
+                .ToList()
         };
+    }
+
+    public async Task<ServiceResult> PlaceBidAsync(int bookId, int bidderId, decimal bidAmount)
+    {
+        await _bookRepository.FinalizeExpiredAuctionsAsync();
+
+        var book = await _bookRepository.GetBookDetailsAsync(bookId);
+        if (book == null)
+        {
+            return ServiceResult.Fail("Book listing not found.");
+        }
+
+        if (!book.IsExclusive || book.ExchangeType != ExchangeType.ExclusiveAuction)
+        {
+            return ServiceResult.Fail("This book is not an Exclusive Auction listing.");
+        }
+
+        if (book.OwnerId == bidderId)
+        {
+            return ServiceResult.Fail("You cannot place a bid on your own exclusive book.");
+        }
+
+        if (book.AuctionFinalized || book.Status != BookStatus.Available || !book.AuctionEndsAt.HasValue || book.AuctionEndsAt.Value <= DateTime.UtcNow)
+        {
+            return ServiceResult.Fail("This auction has already ended.");
+        }
+
+        if (book.CurrentHighestBid.HasValue)
+        {
+            if (bidAmount <= book.CurrentHighestBid.Value)
+            {
+                return ServiceResult.Fail($"Your bid must be higher than the current highest bid of ৳{book.CurrentHighestBid.Value:N0}.");
+            }
+        }
+        else if (bidAmount < book.Price)
+        {
+            return ServiceResult.Fail($"Your bid must be at least the base price of ৳{book.Price:N0}.");
+        }
+
+        var previousHighestBidderId = book.HighestBidderId;
+        var now = DateTime.UtcNow;
+
+        await _bookRepository.AddBidAsync(new BookBid
+        {
+            BookId = bookId,
+            BidderId = bidderId,
+            Amount = bidAmount,
+            CreatedAt = now
+        });
+
+        book.CurrentHighestBid = bidAmount;
+        book.HighestBidderId = bidderId;
+        book.UpdatedAt = now;
+        await _bookRepository.UpdateAsync(book);
+
+        // Notify previous highest bidder if outbid
+        if (previousHighestBidderId.HasValue && previousHighestBidderId.Value != bidderId)
+        {
+            await _notificationRepository.AddAsync(new Notification
+            {
+                UserId = previousHighestBidderId.Value,
+                Title = "You've Been Outbid!",
+                Message = $"Another student placed a higher bid of ৳{bidAmount:N0} on \"{book.Title}\". Bid again before the auction closes!",
+                Type = NotificationType.General,
+                RelatedEntityType = "Book",
+                RelatedEntityId = book.BookId,
+                NavigationUrl = $"/books/details/{book.BookId}",
+                CreatedAt = now
+            });
+        }
+
+        // Notify book owner of new highest bid
+        await _notificationRepository.AddAsync(new Notification
+        {
+            UserId = book.OwnerId,
+            Title = "New Bid on Your Exclusive Book",
+            Message = $"A new highest bid of ৳{bidAmount:N0} was placed on \"{book.Title}\".",
+            Type = NotificationType.General,
+            RelatedEntityType = "Book",
+            RelatedEntityId = book.BookId,
+            NavigationUrl = $"/books/details/{book.BookId}",
+            CreatedAt = now
+        });
+
+        _logger.LogInformation("User {BidderId} placed bid of {Amount} on Exclusive Book {BookId}", bidderId, bidAmount, bookId);
+        return ServiceResult.Ok();
     }
 
     public async Task<ServiceResult<int>> CreateBookAsync(int ownerId, BookCreateViewModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        // Pricing business rules
+        // Pricing & Auction business rules
+        var isExclusive = model.ExchangeType == ExchangeType.ExclusiveAuction;
+        DateTime? auctionEndsAt = null;
+
         if (model.ExchangeType == ExchangeType.Donation)
         {
-            return ServiceResult<int>.Fail("Donation listings are no longer supported. Please list your book for Sale or Exchange.");
+            return ServiceResult<int>.Fail("Donation listings are no longer supported. Please list your book for Sale, Exchange, or Exclusive Auction.");
         }
         else if (model.ExchangeType == ExchangeType.Exchange)
         {
@@ -139,6 +269,18 @@ public class BookFacade : IBookFacade
         else if (model.ExchangeType == ExchangeType.Sale && model.Price < 0)
         {
             return ServiceResult<int>.Fail("Sale price cannot be negative.");
+        }
+        else if (isExclusive)
+        {
+            if (model.Price <= 0)
+            {
+                return ServiceResult<int>.Fail("Exclusive auction listings require a base price greater than ৳0.");
+            }
+            if (model.AuctionDurationHours < 1 || model.AuctionDurationHours > 720)
+            {
+                return ServiceResult<int>.Fail("Auction duration must be between 1 and 720 hours.");
+            }
+            auctionEndsAt = DateTime.UtcNow.AddHours(model.AuctionDurationHours);
         }
 
         // Validate Category exists
@@ -175,6 +317,9 @@ public class BookFacade : IBookFacade
             ImageUrl = imageUrl,
             OwnerId = ownerId,
             Status = BookStatus.Available,
+            IsExclusive = isExclusive,
+            AuctionEndsAt = auctionEndsAt,
+            AuctionFinalized = false,
             CreatedAt = DateTime.UtcNow
         };
 

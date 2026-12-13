@@ -8,6 +8,7 @@
     document.addEventListener("DOMContentLoaded", function () {
         initSidebar();
         initNeumorphicInteractions();
+        initAuctionCountdowns();
     });
 
     /**
@@ -131,5 +132,43 @@
                 this.style.transition = "";
             });
         });
+    }
+
+    /**
+     * Live Auction Countdown Timers for Exclusive Books
+     */
+    function initAuctionCountdowns() {
+        const timers = document.querySelectorAll("[data-auction-end]");
+        if (!timers.length) return;
+
+        function updateAll() {
+            const now = Date.now();
+            timers.forEach(function (el) {
+                const endStr = el.getAttribute("data-auction-end");
+                if (!endStr) return;
+                const endMs = Date.parse(endStr);
+                if (isNaN(endMs)) return;
+
+                const diff = endMs - now;
+                if (diff <= 0) {
+                    el.textContent = "Auction Ended";
+                    return;
+                }
+
+                const totalSec = Math.floor(diff / 1000);
+                const days = Math.floor(totalSec / 86400);
+                const hrs = Math.floor((totalSec % 86400) / 3600);
+                const mins = Math.floor((totalSec % 3600) / 60);
+                const secs = totalSec % 60;
+
+                const pad = (n) => (n < 10 ? "0" + n : "" + n);
+                el.textContent = days > 0
+                    ? `${days}d ${pad(hrs)}h ${pad(mins)}m ${pad(secs)}s`
+                    : `${pad(hrs)}h ${pad(mins)}m ${pad(secs)}s`;
+            });
+        }
+
+        updateAll();
+        setInterval(updateAll, 1000);
     }
 })();

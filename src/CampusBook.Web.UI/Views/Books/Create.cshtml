@@ -78,25 +78,59 @@
                         </div>
                     </div>
 
-                    <h2 class="h6 fw-bold text-uppercase text-muted border-bottom pb-2 mb-3">3. Listing Type & Pricing</h2>
+                    <h2 class="h6 fw-bold text-uppercase text-muted border-bottom pb-2 mb-3">3. Listing Type &amp; Pricing</h2>
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
                             <label asp-for="ExchangeType" class="form-label"></label>
                             <select asp-for="ExchangeType" id="exchangeTypeSelect" class="form-select">
                                 <option value="Sale" selected>Sale (Affordable textbook resale)</option>
                                 <option value="Exchange">Book Exchange (Trade for another course book)</option>
+                                <option value="ExclusiveAuction">Exclusive Book (Live Auction — Highest Bidder Wins)</option>
                             </select>
                             <span asp-validation-for="ExchangeType" class="text-danger small"></span>
                         </div>
 
                         <div class="col-md-6" id="priceContainer">
-                            <label asp-for="Price" class="form-label"></label>
+                            <label asp-for="Price" id="priceLabel" class="form-label">Price (৳)</label>
                             <div class="input-group">
                                 <span class="input-group-text">৳</span>
                                 <input asp-for="Price" id="priceInput" type="number" step="1" min="0" class="form-control" placeholder="0" />
                             </div>
-                            
-                            <small class="text-muted" id="priceHelp">Enter an affordable student resale price in Taka.</small>
+                            <span asp-validation-for="Price" class="text-danger small"></span>
+                            <small class="text-muted d-block" id="priceHelp">Enter an affordable student resale price in Taka.</small>
+                        </div>
+
+                        <div class="col-md-12 d-none" id="auctionDurationContainer">
+                            <div class="exclusive-detail-panel">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <span class="badge badge-type-exclusive px-2 py-1"><i class="bi bi-gem me-1"></i>Exclusive Auction</span>
+                                    <span class="small fw-semibold text-dark">Featured at the top of the 1st page until bidding closes</span>
+                                </div>
+                                <div class="row g-3 align-items-end">
+                                    <div class="col-md-5">
+                                        <label asp-for="AuctionDurationHours" class="form-label small fw-bold mb-1">Auction Duration (Hours)</label>
+                                        <div class="input-group input-group-sm">
+                                            <input asp-for="AuctionDurationHours" id="auctionDurationInput" type="number" min="1" max="720" class="form-control" />
+                                            <span class="input-group-text">Hours</span>
+                                        </div>
+                                        <span asp-validation-for="AuctionDurationHours" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-md-7">
+                                        <div class="small text-muted mb-1">Quick Duration Presets:</div>
+                                        <div class="d-flex flex-wrap gap-1">
+                                            <button type="button" class="btn btn-sm btn-outline-dark" onclick="$('#auctionDurationInput').val(6)">6 Hours</button>
+                                            <button type="button" class="btn btn-sm btn-outline-dark" onclick="$('#auctionDurationInput').val(12)">12 Hours</button>
+                                            <button type="button" class="btn btn-sm btn-outline-dark" onclick="$('#auctionDurationInput').val(24)">24 Hours</button>
+                                            <button type="button" class="btn btn-sm btn-outline-dark" onclick="$('#auctionDurationInput').val(48)">2 Days</button>
+                                            <button type="button" class="btn btn-sm btn-outline-dark" onclick="$('#auctionDurationInput').val(72)">3 Days</button>
+                                            <button type="button" class="btn btn-sm btn-outline-dark" onclick="$('#auctionDurationInput').val(168)">7 Days</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="small text-muted mt-2">
+                                    <i class="bi bi-info-circle me-1"></i>Bidding starts at your <strong>Base Price</strong>. When time expires, the book is automatically awarded to the highest bidder.
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -132,13 +166,23 @@
         function updatePriceInputState() {
             var type = $('#exchangeTypeSelect').val();
             var priceInput = $('#priceInput');
+            var auctionBox = $('#auctionDurationContainer');
             if (type === 'Exchange') {
                 priceInput.val('0');
                 priceInput.prop('readonly', true);
+                $('#priceLabel').text('Price (৳)');
                 $('#priceHelp').text('Exchange listings have no monetary cost (book-for-book trade).');
+                auctionBox.addClass('d-none');
+            } else if (type === 'ExclusiveAuction') {
+                priceInput.prop('readonly', false);
+                $('#priceLabel').text('Base Bid Price (৳)');
+                $('#priceHelp').text('Minimum starting bid in Taka. Students must bid at or above this price.');
+                auctionBox.removeClass('d-none');
             } else {
                 priceInput.prop('readonly', false);
+                $('#priceLabel').text('Price (৳)');
                 $('#priceHelp').text('Enter an affordable student price in Taka.');
+                auctionBox.addClass('d-none');
             }
         }
 

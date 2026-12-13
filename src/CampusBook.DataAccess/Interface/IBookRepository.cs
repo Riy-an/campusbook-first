@@ -20,5 +20,10 @@ public interface IBookRepository : IRepository<Book>
         int pageSize);
     Task<int> CountActiveListingsByUserAsync(int userId);
     Task<int> CountReservedListingsByUserAsync(int userId);
+
+    // Exclusive Book Auctions
+    Task<IEnumerable<Book>> GetActiveExclusiveBooksAsync(int take = 6);
+    Task<BookBid> AddBidAsync(BookBid bid);
+    Task<int> FinalizeExpiredAuctionsAsync();
 }
 

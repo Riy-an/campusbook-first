@@ -181,5 +181,30 @@ public class BooksController : Controller
 
         return RedirectToAction(nameof(MyBooks));
     }
+
+    [HttpPost]
+    [Route(UrlRewrite.Books.PlaceBid)]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> PlaceBid(int id, decimal bidAmount)
+    {
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue)
+        {
+            return RedirectToAction("Login", "Account", new { returnUrl = Url.Action(nameof(Details), new { id }) });
+        }
+
+        var result = await _bookFacade.PlaceBidAsync(id, userId.Value, bidAmount);
+        if (result.Success)
+        {
+            TempData["SuccessMessage"] = $"Your bid of ৳{bidAmount:N0} has been placed! You are currently the highest bidder.";
+        }
+        else
+        {
+            TempData["ErrorMessage"] = result.ErrorMessage ?? "Could not place bid.";
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
 }
 

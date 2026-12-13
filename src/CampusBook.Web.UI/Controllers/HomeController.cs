@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using CampusBook.Facade.Interface;
 using CampusBook.Web.UI.Models;
 using Microsoft.AspNetCore.Mvc;
 
@@ -6,13 +7,22 @@ namespace CampusBook.Web.UI.Controllers;
 
 public class HomeController : Controller
 {
-    public IActionResult Index()
+    private readonly IBookFacade _bookFacade;
+
+    public HomeController(IBookFacade bookFacade)
+    {
+        _bookFacade = bookFacade;
+    }
+
+    public async Task<IActionResult> Index()
     {
         if (User.Identity?.IsAuthenticated == true)
         {
             return RedirectToAction("Index", "Dashboard");
         }
 
+        var exclusiveBooks = await _bookFacade.GetActiveExclusiveBooksAsync(6);
+        ViewBag.ExclusiveBooks = exclusiveBooks;
         return View();
     }
 
