@@ -184,6 +184,15 @@
                     <a asp-controller="Requests" asp-action="Create" asp-route-bookId="@Model.BookId" class="btn btn-campus py-2 fs-6">
                         @(Model.ExchangeType == ExchangeType.Exchange ? "Propose Book Exchange" : "Request to Purchase")
                     </a>
+                    @if (Model.ExchangeType == ExchangeType.Sale && Model.Price > 0)
+                    {
+                        <form asp-controller="Payments" asp-action="CheckoutBook" asp-route-bookId="@Model.BookId" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">
+                                <i class="bi bi-credit-card me-1"></i> Pay ৳@Model.Price.ToString("N0") via SSLCommerz
+                            </button>
+                        </form>
+                    }
                 }
 
                 @if (Model.IsViewerAuthenticated && !Model.IsOwner)

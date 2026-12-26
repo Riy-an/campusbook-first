@@ -105,6 +105,13 @@
                             </a>
                         </li>
                         <li>
+                            <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Payments" ? "active" : "")" 
+                               asp-controller="Payments" asp-action="Index" title="My Payments & Receipts">
+                                <span class="cb-nav-icon"><i class="bi bi-credit-card"></i></span>
+                                <span class="cb-nav-label">My Payments</span>
+                            </a>
+                        </li>
+                        <li>
                             <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Wishlist" ? "active" : "")" 
                                asp-controller="Wishlist" asp-action="Index" title="Saved Wishlist">
                                 <span class="cb-nav-icon"><i class="bi bi-heart-fill"></i></span>

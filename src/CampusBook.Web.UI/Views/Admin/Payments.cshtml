@@ -1,0 +1,157 @@
+@model CampusBook.Facade.ViewModels.Payments.PaymentListViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Payments & Transaction Receipts";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 pb-2 border-bottom">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Payments &amp; Transaction Receipts</h2>
+        <p class="text-muted small mb-0">Monitor SSLCommerz transactions across Sale and Exclusive Auction books and inspect official receipts.</p>
+    </div>
+    <a asp-action="Analytics" class="btn btn-neu btn-sm">
+        <i class="bi bi-graph-up me-1"></i> View Revenue Graphs
+    </a>
+</div>
+
+<!-- KPI Summary -->
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-4">
+    <div class="col">
+        <div class="stat-card h-100">
+            <div>
+                <div class="text-uppercase small fw-bold text-muted">Total Paid Volume</div>
+                <div class="stat-number text-success">৳@Model.TotalPaidVolume.ToString("N0")</div>
+            </div>
+            <div class="stat-icon-wrapper text-success"><i class="bi bi-cash-stack"></i></div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="stat-card h-100">
+            <div>
+                <div class="text-uppercase small fw-bold text-muted">Paid Transactions</div>
+                <div class="stat-number text-primary">@Model.PaidCount</div>
+            </div>
+            <div class="stat-icon-wrapper text-primary"><i class="bi bi-patch-check"></i></div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="stat-card h-100">
+            <div>
+                <div class="text-uppercase small fw-bold text-muted">Pending Checkouts</div>
+                <div class="stat-number text-warning">@Model.PendingCount</div>
+            </div>
+            <div class="stat-icon-wrapper text-warning"><i class="bi bi-hourglass-split"></i></div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="stat-card h-100">
+            <div>
+                <div class="text-uppercase small fw-bold text-muted">Failed / Cancelled</div>
+                <div class="stat-number text-danger">@Model.FailedOrCancelledCount</div>
+            </div>
+            <div class="stat-icon-wrapper text-danger"><i class="bi bi-x-circle"></i></div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="neu-card p-3 mb-4">
+    <form method="get" asp-action="Payments" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-bold">Search Transaction / Book / User</label>
+            <input type="text" name="search" value="@Model.SearchTerm" class="form-control form-control-sm" placeholder="TXN ID, book title, student name or email..." />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">Status</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">All Statuses</option>
+                <option value="Paid" selected="@(Model.StatusFilter == CampusBook.Entities.PaymentStatus.Paid)">Paid</option>
+                <option value="Pending" selected="@(Model.StatusFilter == CampusBook.Entities.PaymentStatus.Pending)">Pending</option>
+                <option value="Failed" selected="@(Model.StatusFilter == CampusBook.Entities.PaymentStatus.Failed)">Failed</option>
+                <option value="Cancelled" selected="@(Model.StatusFilter == CampusBook.Entities.PaymentStatus.Cancelled)">Cancelled</option>
+            </select>
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm px-3">Filter</button>
+            <a asp-action="Payments" class="btn btn-neu btn-sm">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Payments Table -->
+<div class="neu-card border-0">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-3">Transaction ID</th>
+                    <th>Book &amp; Type</th>
+                    <th>Buyer (Payer)</th>
+                    <th>Seller (Owner)</th>
+                    <th>Method</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                    <th class="text-end pe-3">Receipt</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Transactions.Any())
+                {
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">No payment transactions recorded yet.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var p in Model.Transactions)
+                    {
+                        <tr>
+                            <td class="ps-3 font-monospace fw-bold">@p.TransactionId</td>
+                            <td>
+                                <div class="fw-bold">@p.Book.Title</div>
+                                <span class="badge @(p.BookListingType == CampusBook.Entities.ExchangeType.ExclusiveAuction ? "badge-type-exclusive" : "badge-type-sale")">
+                                    @(p.BookListingType == CampusBook.Entities.ExchangeType.ExclusiveAuction ? "Exclusive Auction" : "Book Sale")
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@p.Payer.FullName</div>
+                                <div class="text-muted" style="font-size: 0.72rem;">@p.Payer.Email</div>
+                            </td>
+                            <td>
+                                <div>@p.Payee.FullName</div>
+                                <div class="text-muted" style="font-size: 0.72rem;">@p.Payee.Email</div>
+                            </td>
+                            <td>@(p.PaymentMethod ?? p.GatewayName)</td>
+                            <td class="fw-bold text-success">৳@p.Amount.ToString("N0")</td>
+                            <td>
+                                @if (p.Status == CampusBook.Entities.PaymentStatus.Paid)
+                                {
+                                    <span class="badge bg-success">Paid</span>
+                                }
+                                else if (p.Status == CampusBook.Entities.PaymentStatus.Pending)
+                                {
+                                    <span class="badge bg-warning text-dark">Pending</span>
+                                }
+                                else if (p.Status == CampusBook.Entities.PaymentStatus.Failed)
+                                {
+                                    <span class="badge bg-danger">Failed</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Cancelled</span>
+                                }
+                            </td>
+                            <td class="text-muted">@((p.PaidAt ?? p.CreatedAt).ToDateTimeText())</td>
+                            <td class="text-end pe-3">
+                                <a asp-action="PaymentReceipt" asp-route-id="@p.PaymentId" class="btn btn-neu btn-sm py-0 px-2">
+                                    <i class="bi bi-receipt me-1"></i> Receipt
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

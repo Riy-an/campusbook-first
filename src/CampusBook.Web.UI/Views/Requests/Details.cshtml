@@ -48,12 +48,33 @@
             <div class="card-body p-4">
                 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
                     <h2 class="h6 fw-bold text-primary mb-0"><i class="bi bi-arrow-left-right"></i> Physical Handover & Exchange Coordination</h2>
-                    @if (Model.ConversationId.HasValue)
-                    {
-                        <a asp-controller="Messages" asp-action="Conversation" asp-route-id="@Model.ConversationId.Value" class="btn btn-sm btn-primary px-3 shadow-sm">
-                            <i class="bi bi-chat-dots"></i> Open Chat with @(Model.IsOwner ? Model.RequesterName : Model.OwnerName)
-                        </a>
-                    }
+                    <div class="d-flex flex-wrap gap-2">
+                        @{
+                            var paidPayment = ViewBag.PaidPayment as CampusBook.Entities.PaymentTransaction;
+                            var isPayableType = Model.ExchangeType == ExchangeType.Sale || Model.ExchangeType == ExchangeType.ExclusiveAuction;
+                        }
+                        @if (paidPayment != null)
+                        {
+                            <a asp-controller="Payments" asp-action="Receipt" asp-route-id="@paidPayment.PaymentId" class="btn btn-sm btn-success px-3 shadow-sm">
+                                <i class="bi bi-receipt me-1"></i> Paid (৳@paidPayment.Amount.ToString("N0")) — View Receipt
+                            </a>
+                        }
+                        else if (isPayableType && Model.IsRequester && Model.Price > 0)
+                        {
+                            <form asp-controller="Payments" asp-action="CheckoutRequest" asp-route-requestId="@Model.RequestId" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-success px-3 shadow-sm fw-semibold">
+                                    <i class="bi bi-credit-card me-1"></i> Pay ৳@Model.Price.ToString("N0") via SSLCommerz
+                                </button>
+                            </form>
+                        }
+                        @if (Model.ConversationId.HasValue)
+                        {
+                            <a asp-controller="Messages" asp-action="Conversation" asp-route-id="@Model.ConversationId.Value" class="btn btn-sm btn-primary px-3 shadow-sm">
+                                <i class="bi bi-chat-dots"></i> Open Chat with @(Model.IsOwner ? Model.RequesterName : Model.OwnerName)
+                            </a>
+                        }
+                    </div>
                 </div>
 
                 @if (Model.Status == RequestStatus.Accepted)

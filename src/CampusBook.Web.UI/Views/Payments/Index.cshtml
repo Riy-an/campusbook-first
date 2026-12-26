@@ -1,0 +1,127 @@
+@model CampusBook.Facade.ViewModels.Payments.PaymentListViewModel
+@{
+    ViewData["Title"] = "My Payments & Receipts";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-credit-card me-2 text-primary"></i>My Payments &amp; Receipts</h1>
+        <p class="text-muted small mb-0">Track all online SSLCommerz payments for purchased and exclusive auction books, and print official receipts.</p>
+    </div>
+    <a asp-controller="Books" asp-action="Index" class="btn btn-primary btn-sm">
+        <i class="bi bi-book me-1"></i> Browse Books
+    </a>
+</div>
+
+<!-- Summary Cards -->
+<div class="row row-cols-1 row-cols-sm-3 g-3 mb-4">
+    <div class="col">
+        <div class="stat-card h-100">
+            <div>
+                <div class="stat-number text-success">৳@Model.TotalPaidVolume.ToString("N0")</div>
+                <div class="stat-label">Total Paid Volume</div>
+            </div>
+            <div class="stat-icon-wrapper text-success"><i class="bi bi-cash-coin"></i></div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="stat-card h-100">
+            <div>
+                <div class="stat-number text-primary">@Model.PaidCount</div>
+                <div class="stat-label">Completed Payments</div>
+            </div>
+            <div class="stat-icon-wrapper text-primary"><i class="bi bi-receipt"></i></div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="stat-card h-100">
+            <div>
+                <div class="stat-number text-secondary">@Model.PendingCount</div>
+                <div class="stat-label">Pending Checkouts</div>
+            </div>
+            <div class="stat-icon-wrapper text-secondary"><i class="bi bi-hourglass-split"></i></div>
+        </div>
+    </div>
+</div>
+
+@if (!Model.Transactions.Any())
+{
+    <div class="neu-card p-5 text-center text-muted">
+        <div class="fs-1 mb-2"><i class="bi bi-receipt-cutoff"></i></div>
+        <h5 class="fw-bold text-dark">No Payment Transactions Yet</h5>
+        <p class="small mb-3">When you pay for a Sale book or an Exclusive Auction book via SSLCommerz, your transactions and printable receipts will appear here.</p>
+        <a asp-controller="Books" asp-action="Index" class="btn btn-primary btn-sm">Explore Books</a>
+    </div>
+}
+else
+{
+    <div class="neu-card border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Transaction ID</th>
+                        <th>Book &amp; Type</th>
+                        <th>Buyer / Seller</th>
+                        <th>Method</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                        <th class="text-end pe-3">Receipt</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Transactions)
+                    {
+                        <tr>
+                            <td class="ps-3 font-monospace fw-bold">@p.TransactionId</td>
+                            <td>
+                                <div class="fw-bold">@p.Book.Title</div>
+                                <span class="badge @(p.BookListingType == CampusBook.Entities.ExchangeType.ExclusiveAuction ? "badge-type-exclusive" : "badge-type-sale")">
+                                    @(p.BookListingType == CampusBook.Entities.ExchangeType.ExclusiveAuction ? "Exclusive Auction" : "Book Sale")
+                                </span>
+                            </td>
+                            <td>
+                                <div><span class="text-muted">Buyer:</span> <strong>@p.Payer.FullName</strong></div>
+                                <div><span class="text-muted">Seller:</span> @p.Payee.FullName</div>
+                            </td>
+                            <td>@(p.PaymentMethod ?? p.GatewayName)</td>
+                            <td class="fw-bold text-primary">৳@p.Amount.ToString("N0")</td>
+                            <td>
+                                @if (p.Status == CampusBook.Entities.PaymentStatus.Paid)
+                                {
+                                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Paid</span>
+                                }
+                                else if (p.Status == CampusBook.Entities.PaymentStatus.Pending)
+                                {
+                                    <span class="badge bg-warning text-dark">Pending</span>
+                                }
+                                else if (p.Status == CampusBook.Entities.PaymentStatus.Failed)
+                                {
+                                    <span class="badge bg-danger">Failed</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Cancelled</span>
+                                }
+                            </td>
+                            <td class="text-muted">@((p.PaidAt ?? p.CreatedAt).ToDateTimeText())</td>
+                            <td class="text-end pe-3">
+                                @if (p.Status == CampusBook.Entities.PaymentStatus.Paid)
+                                {
+                                    <a asp-action="Receipt" asp-route-id="@p.PaymentId" class="btn btn-sm btn-primary">
+                                        <i class="bi bi-receipt me-1"></i> View Receipt
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

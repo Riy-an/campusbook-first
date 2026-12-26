@@ -86,6 +86,18 @@ public static class UrlRewrite
         public const string Create = "reports/create";
     }
 
+    public static class Payments
+    {
+        public const string MyTransactions = "payments";
+        public const string CheckoutBook = "payments/checkout/book/{bookId}";
+        public const string CheckoutRequest = "payments/checkout/request/{requestId}";
+        public const string DemoGateway = "payments/sslcommerz-demo/{tranId}";
+        public const string Success = "payments/sslcommerz/success";
+        public const string Fail = "payments/sslcommerz/fail";
+        public const string Cancel = "payments/sslcommerz/cancel";
+        public const string Receipt = "payments/receipt/{id}";
+    }
+
     public static class Admin
     {
         public const string Dashboard = "admin";
@@ -123,7 +135,10 @@ public static class UrlRewrite
         public const string ReviewHide = "admin/reviews/hide/{id}";
         public const string ReviewRestore = "admin/reviews/restore/{id}";
         public const string Analytics = "admin/analytics";
+        public const string AnalyticsLiveData = "admin/analytics/live-data";
         public const string AnalyticsExport = "admin/analytics/export";
+        public const string Payments = "admin/payments";
+        public const string PaymentReceipt = "admin/payments/receipt/{id}";
         public const string AuditLogs = "admin/audit-logs";
         public const string Permissions = "admin/permissions";
         public const string PermissionAssignGroup = "admin/permissions/assign-group";

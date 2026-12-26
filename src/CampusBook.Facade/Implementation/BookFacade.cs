@@ -276,11 +276,12 @@ public class BookFacade : IBookFacade
             {
                 return ServiceResult<int>.Fail("Exclusive auction listings require a base price greater than ৳0.");
             }
-            if (model.AuctionDurationHours < 1 || model.AuctionDurationHours > 720)
+            var totalMinutes = (model.AuctionDurationDays * 1440) + (model.AuctionDurationHours * 60) + model.AuctionDurationMinutes;
+            if (totalMinutes < 1 || totalMinutes > 43200)
             {
-                return ServiceResult<int>.Fail("Auction duration must be between 1 and 720 hours.");
+                return ServiceResult<int>.Fail("Auction duration must be between 1 minute and 30 days.");
             }
-            auctionEndsAt = DateTime.UtcNow.AddHours(model.AuctionDurationHours);
+            auctionEndsAt = DateTime.UtcNow.AddMinutes(totalMinutes);
         }
 
         // Validate Category exists

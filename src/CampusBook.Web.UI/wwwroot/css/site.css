@@ -589,7 +589,7 @@ body.cb-no-sidebar .cb-content-body {
 }
 
 .cb-icon-btn:hover {
-    color: var(--cb-primary);
+    color: green;
     box-shadow: var(--cb-neu-hover);
     transform: translateY(-2px);
 }
@@ -866,7 +866,7 @@ body.cb-no-sidebar .cb-content-body {
 /* Primary Gradient Raised Button */
 .btn-primary,
 .btn-campus {
-    background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+    background: linear-gradient(135deg, #059669 0%, #059669 100%);
     color: #ffffff;
     box-shadow: 4px 4px 12px rgba(79, 70, 229, 0.35), -2px -2px 6px var(--cb-shadow-light);
     border: 1px solid rgba(255, 255, 255, 0.2);
@@ -874,7 +874,7 @@ body.cb-no-sidebar .cb-content-body {
 
 .btn-primary:hover,
 .btn-campus:hover {
-    background: linear-gradient(135deg, #4338ca 0%, #3730a3 100%);
+    background: linear-gradient(135deg, #059669 0%, rgba(148, 163, 184, 0.45) 100%);
     color: #ffffff;
     box-shadow: 6px 6px 16px rgba(79, 70, 229, 0.45), -3px -3px 8px var(--cb-shadow-light);
     transform: translateY(-2px);

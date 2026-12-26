@@ -1,119 +1,394 @@
 @model CampusBook.Facade.ViewModels.Admin.AnalyticsDashboardViewModel
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Institutional Analytics";
+    ViewData["Title"] = "Real-Time Visual Analytics";
+    var initialJson = System.Text.Json.JsonSerializer.Serialize(Model, new System.Text.Json.JsonSerializerOptions
+    {
+        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+    });
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 pb-2 border-bottom">
     <div>
-        <h2 class="h4 fw-bold mb-1">Campus Marketplace Analytics</h2>
-        <p class="text-muted small mb-0">Platform performance, monthly volume trends, and structured CSV exports.</p>
+        <div class="d-flex align-items-center gap-2">
+            <h2 class="h4 fw-bold mb-0">Real-Time Marketplace Analytics</h2>
+            <span class="badge bg-success-subtle text-success border border-success-subtle d-inline-flex align-items-center gap-1">
+                <i class="bi bi-broadcast"></i> Live
+            </span>
+        </div>
+        <p class="text-muted small mb-0">
+            Real-time insights on sold books, exchange quantities, sold revenue (৳), user rankings, and SSLCommerz payments.
+            <span id="liveLastUpdated" class="ms-1 text-primary fw-semibold">Updated: @Model.GeneratedAtUtc.ToString("HH:mm:ss") UTC</span>
+        </p>
     </div>
-    <div class="d-flex gap-2">
-        <a asp-action="ExportStudentsCsv" class="btn btn-outline-success btn-sm">Download Students CSV <i class="bi bi-inbox"></i></a>
-        <a asp-action="ExportTransactionsCsv" class="btn btn-outline-primary btn-sm">Download Transactions CSV <i class="bi bi-inbox"></i></a>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" id="btnRefreshAnalytics" class="btn btn-primary btn-sm" onclick="refreshLiveAnalytics()">
+            <i class="bi bi-arrow-clockwise me-1"></i> Refresh Live
+        </button>
+        <a asp-action="ExportStudentsCsv" class="btn btn-neu btn-sm">
+            <i class="bi bi-download me-1"></i> Students CSV
+        </a>
+        <a asp-action="ExportTransactionsCsv" class="btn btn-neu btn-sm">
+            <i class="bi bi-download me-1"></i> Transactions CSV
+        </a>
     </div>
 </div>
 
-<!-- Key Performance Indicators -->
-<div class="row g-3 mb-4">
-    <div class="col-md-3">
-        <div class="card border-0 shadow-sm p-3">
-            <div class="text-muted small text-uppercase fw-bold">Student Community</div>
-            <div class="fs-3 fw-bold text-primary">@Model.TotalStudents</div>
-            <div class="small text-muted mt-1">@Model.VerifiedStudents verified accounts</div>
+<!-- Real-Time KPI Cards -->
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-6 g-3 mb-4">
+    <div class="col">
+        <div class="stat-card h-100 p-3">
+            <div>
+                <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.7rem;">Total Sold Revenue</div>
+                <div class="fs-4 fw-bold text-success" id="kpiSoldRevenue">৳@Model.TotalSoldRevenue.ToString("N0")</div>
+                <div class="text-muted" style="font-size: 0.72rem;"><span id="kpiPaidCount">@Model.PaidPaymentsCount</span> SSLCommerz paid</div>
+            </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card border-0 shadow-sm p-3">
-            <div class="text-muted small text-uppercase fw-bold">Total Books Listed</div>
-            <div class="fs-3 fw-bold text-success">@Model.TotalBooks</div>
-            <div class="small text-muted mt-1">Across @Model.CategoryDistribution.Count subject areas</div>
+    <div class="col">
+        <div class="stat-card h-100 p-3">
+            <div>
+                <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.7rem;">Sold Books</div>
+                <div class="fs-4 fw-bold text-primary" id="kpiSoldBooks">@Model.CompletedSales</div>
+                <div class="text-muted" style="font-size: 0.72rem;">Sales &amp; auctions</div>
+            </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card border-0 shadow-sm p-3">
-            <div class="text-muted small text-uppercase fw-bold">Completed Handovers</div>
-            <div class="fs-3 fw-bold text-info">@(Model.CompletedSales + Model.CompletedExchanges)</div>
-            <div class="small text-muted mt-1">@Model.CompletedSales sales &bull; @Model.CompletedExchanges trades</div>
+    <div class="col">
+        <div class="stat-card h-100 p-3">
+            <div>
+                <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.7rem;">Exchanged Books</div>
+                <div class="fs-4 fw-bold text-info" id="kpiExchangeBooks">@Model.CompletedExchanges</div>
+                <div class="text-muted" style="font-size: 0.72rem;">Peer trades done</div>
+            </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card border-0 shadow-sm p-3">
-            <div class="text-muted small text-uppercase fw-bold">Total Requests Handled</div>
-            <div class="fs-3 fw-bold text-secondary">@Model.TotalRequests</div>
-            <div class="small text-muted mt-1">@Model.AcceptedRequests accepted &bull; @Model.RejectedRequests rejected</div>
+    <div class="col">
+        <div class="stat-card h-100 p-3">
+            <div>
+                <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.7rem;">Exclusive Auctions</div>
+                <div class="fs-4 fw-bold text-warning" id="kpiExclusiveTotal">@Model.ExclusiveAuctionsCount</div>
+                <div class="text-muted" style="font-size: 0.72rem;"><span id="kpiExclusiveActive">@Model.ActiveExclusiveAuctionsCount</span> live now</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="stat-card h-100 p-3">
+            <div>
+                <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.7rem;">Total Books</div>
+                <div class="fs-4 fw-bold text-dark" id="kpiTotalBooks">@Model.TotalBooks</div>
+                <div class="text-muted" style="font-size: 0.72rem;">All catalog items</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="stat-card h-100 p-3">
+            <div>
+                <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.7rem;">Students</div>
+                <div class="fs-4 fw-bold text-secondary" id="kpiTotalStudents">@Model.TotalStudents</div>
+                <div class="text-muted" style="font-size: 0.72rem;"><span id="kpiVerifiedStudents">@Model.VerifiedStudents</span> verified</div>
+            </div>
         </div>
     </div>
 </div>
 
-<!-- Trend Breakdown Tables -->
+<!-- Row 1: Monthly Revenue & Sold vs Exchanged Volume + Transaction Composition Doughnut -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="neu-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="fw-bold mb-0">Monthly Sold Price (৳) &amp; Book Volume (Sold vs. Exchanged)</h6>
+                    <span class="small text-muted">6-month real-time revenue &amp; quantity comparison</span>
+                </div>
+            </div>
+            <div style="position: relative; height: 300px;">
+                <canvas id="revenueVolumeChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="neu-card p-4 h-100">
+            <h6 class="fw-bold mb-1">Sold vs. Exchanged vs. Exclusive</h6>
+            <span class="small text-muted d-block mb-3">Marketplace transaction composition</span>
+            <div style="position: relative; height: 300px;">
+                <canvas id="compositionChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 2: User Ranking Graph + Top Ranked Students Leaderboard Table -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="neu-card p-4 h-100">
+            <h6 class="fw-bold mb-1">Top Ranked Users (Activity Score)</h6>
+            <span class="small text-muted d-block mb-3">Ranked by books sold, exchanges completed, listings &amp; ratings</span>
+            <div style="position: relative; height: 290px;">
+                <canvas id="userRankingChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="neu-card p-4 h-100">
+            <h6 class="fw-bold mb-1">Student Ranking Leaderboard</h6>
+            <span class="small text-muted d-block mb-3">Top contributors across CampusBook</span>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0 small" id="rankingTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Rank</th>
+                            <th>Student</th>
+                            <th class="text-center">Sold</th>
+                            <th class="text-center">Exchanged</th>
+                            <th class="text-end">Sold Value</th>
+                            <th class="text-end">Score</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rankingTableBody">
+                        @if (Model.TopRankedUsers.Any())
+                        {
+                            @foreach (var u in Model.TopRankedUsers)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="badge @(u.Rank == 1 ? "bg-warning text-dark" : (u.Rank == 2 ? "bg-secondary" : (u.Rank == 3 ? "bg-info text-dark" : "bg-light text-dark border")))">
+                                            #@u.Rank
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold">@u.FullName</div>
+                                        <div class="text-muted" style="font-size: 0.72rem;">@u.Department &bull; @u.ListingsCount listings</div>
+                                    </td>
+                                    <td class="text-center fw-semibold text-primary">@u.BooksSold</td>
+                                    <td class="text-center fw-semibold text-info">@u.BooksExchanged</td>
+                                    <td class="text-end fw-bold text-success">৳@u.TotalRevenueEarned.ToString("N0")</td>
+                                    <td class="text-end fw-bold">@u.ActivityScore</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr><td colspan="6" class="text-center text-muted py-4">No student activity recorded yet.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 3: Category Distribution + Registrations & Payment Methods -->
 <div class="row g-4">
-    <div class="col-lg-6">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-header bg-white py-3">
-                <h6 class="fw-bold mb-0">Monthly Registration Trends (Past 6 Months)</h6>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-sm align-middle mb-0">
-                    <thead class="table-light small">
-                        <tr>
-                            <th>Month</th>
-                            <th class="text-end">New Registrations</th>
-                        </tr>
-                    </thead>
-                    <tbody class="small">
-                        @if (Model.RegistrationTrends.Any())
-                        {
-                            @foreach (var t in Model.RegistrationTrends)
-                            {
-                                <tr>
-                                    <td>@t.Key</td>
-                                    <td class="text-end fw-bold">@t.Value students</td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="2" class="text-center text-muted py-3">No registration data recorded.</td></tr>
-                        }
-                    </tbody>
-                </table>
+    <div class="col-lg-5">
+        <div class="neu-card p-4 h-100">
+            <h6 class="fw-bold mb-1">Books by Academic Category</h6>
+            <span class="small text-muted d-block mb-3">Inventory distribution across subjects</span>
+            <div style="position: relative; height: 260px;">
+                <canvas id="categoryChart"></canvas>
             </div>
         </div>
     </div>
 
-    <div class="col-lg-6">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-header bg-white py-3">
-                <h6 class="fw-bold mb-0">Monthly Completed Handovers (Past 6 Months)</h6>
+    <div class="col-lg-4">
+        <div class="neu-card p-4 h-100">
+            <h6 class="fw-bold mb-1">Monthly Student Registrations</h6>
+            <span class="small text-muted d-block mb-3">Campus growth over the past 6 months</span>
+            <div style="position: relative; height: 260px;">
+                <canvas id="registrationChart"></canvas>
             </div>
-            <div class="table-responsive">
-                <table class="table table-sm align-middle mb-0">
-                    <thead class="table-light small">
-                        <tr>
-                            <th>Month</th>
-                            <th class="text-end">Completed Transactions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="small">
-                        @if (Model.TransactionTrends.Any())
-                        {
-                            @foreach (var t in Model.TransactionTrends)
-                            {
-                                <tr>
-                                    <td>@t.Key</td>
-                                    <td class="text-end fw-bold text-success">@t.Value handovers</td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="2" class="text-center text-muted py-3">No transaction data recorded.</td></tr>
-                        }
-                    </tbody>
-                </table>
+        </div>
+    </div>
+
+    <div class="col-lg-3">
+        <div class="neu-card p-4 h-100">
+            <h6 class="fw-bold mb-1">SSLCommerz Methods</h6>
+            <span class="small text-muted d-block mb-3">bKash / Nagad / Card share</span>
+            <div style="position: relative; height: 260px;">
+                <canvas id="paymentMethodChart"></canvas>
             </div>
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script>
+        let currentData = @Html.Raw(initialJson);
+        let charts = {};
+
+        function buildOrUpdateCharts(data) {
+            const months = Object.keys(data.monthlySoldRevenue || {});
+            const revValues = Object.values(data.monthlySoldRevenue || {});
+            const soldCounts = months.map(m => (data.monthlySoldCount || {})[m] || 0);
+            const exCounts = months.map(m => (data.monthlyExchangeCount || {})[m] || 0);
+
+            // 1. Combo Revenue + Sold/Exchanged Volume Chart
+            if (!charts.revenueVolume) {
+                charts.revenueVolume = new Chart(document.getElementById('revenueVolumeChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: months,
+                        datasets: [
+                            { label: 'Sold Books', data: soldCounts, backgroundColor: 'rgba(79, 70, 229, 0.78)', borderRadius: 6, yAxisID: 'yCount' },
+                            { label: 'Exchanged Books', data: exCounts, backgroundColor: 'rgba(13, 148, 136, 0.78)', borderRadius: 6, yAxisID: 'yCount' },
+                            { label: 'Sold Revenue (৳)', data: revValues, type: 'line', borderColor: '#f59e0b', backgroundColor: 'rgba(245, 158, 11, 0.15)', borderWidth: 3, tension: 0.35, fill: true, yAxisID: 'yRev' }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        scales: {
+                            yCount: { type: 'linear', position: 'left', beginAtZero: true, title: { display: true, text: 'Quantity' }, ticks: { precision: 0 } },
+                            yRev: { type: 'linear', position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: 'Revenue (৳ BDT)' } }
+                        }
+                    }
+                });
+            } else {
+                charts.revenueVolume.data.labels = months;
+                charts.revenueVolume.data.datasets[0].data = soldCounts;
+                charts.revenueVolume.data.datasets[1].data = exCounts;
+                charts.revenueVolume.data.datasets[2].data = revValues;
+                charts.revenueVolume.update();
+            }
+
+            // 2. Composition Doughnut
+            const compVals = [data.completedSales || 0, data.completedExchanges || 0, data.exclusiveAuctionsCount || 0];
+            if (!charts.composition) {
+                charts.composition = new Chart(document.getElementById('compositionChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Sold Books', 'Exchanged Books', 'Exclusive Auctions'],
+                        datasets: [{ data: compVals, backgroundColor: ['#4f46e5', '#0d9488', '#f59e0b'], borderWidth: 2 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+                });
+            } else {
+                charts.composition.data.datasets[0].data = compVals;
+                charts.composition.update();
+            }
+
+            // 3. User Ranking Horizontal Bar Chart
+            const ranked = data.topRankedUsers || [];
+            const rankLabels = ranked.map(u => `#${u.rank} ${u.fullName}`);
+            const rankScores = ranked.map(u => u.activityScore);
+            if (!charts.ranking) {
+                charts.ranking = new Chart(document.getElementById('userRankingChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: rankLabels.length ? rankLabels : ['No Activity'],
+                        datasets: [{ label: 'Activity Score', data: rankScores.length ? rankScores : [0], backgroundColor: 'rgba(99, 102, 241, 0.82)', borderRadius: 6 }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+                    }
+                });
+            } else {
+                charts.ranking.data.labels = rankLabels.length ? rankLabels : ['No Activity'];
+                charts.ranking.data.datasets[0].data = rankScores.length ? rankScores : [0];
+                charts.ranking.update();
+            }
+
+            // 4. Category Bar Chart
+            const catLabels = Object.keys(data.categoryDistribution || {});
+            const catVals = Object.values(data.categoryDistribution || {});
+            if (!charts.category) {
+                charts.category = new Chart(document.getElementById('categoryChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: catLabels.length ? catLabels : ['No Data'],
+                        datasets: [{ label: 'Books', data: catVals.length ? catVals : [0], backgroundColor: '#0284c7', borderRadius: 6 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+                });
+            } else {
+                charts.category.data.labels = catLabels.length ? catLabels : ['No Data'];
+                charts.category.data.datasets[0].data = catVals.length ? catVals : [0];
+                charts.category.update();
+            }
+
+            // 5. Registration Line Chart
+            const regLabels = Object.keys(data.registrationTrends || {});
+            const regVals = Object.values(data.registrationTrends || {});
+            if (!charts.registration) {
+                charts.registration = new Chart(document.getElementById('registrationChart'), {
+                    type: 'line',
+                    data: {
+                        labels: regLabels.length ? regLabels : ['Current'],
+                        datasets: [{ label: 'New Students', data: regVals.length ? regVals : [0], borderColor: '#059669', backgroundColor: 'rgba(5, 150, 105, 0.14)', borderWidth: 2.5, tension: 0.35, fill: true }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+                });
+            } else {
+                charts.registration.data.labels = regLabels.length ? regLabels : ['Current'];
+                charts.registration.data.datasets[0].data = regVals.length ? regVals : [0];
+                charts.registration.update();
+            }
+
+            // 6. Payment Method Pie Chart
+            const pmLabels = Object.keys(data.paymentMethodBreakdown || {});
+            const pmVals = Object.values(data.paymentMethodBreakdown || {});
+            if (!charts.paymentMethods) {
+                charts.paymentMethods = new Chart(document.getElementById('paymentMethodChart'), {
+                    type: 'pie',
+                    data: {
+                        labels: pmLabels.length ? pmLabels : ['No Paid TXNs'],
+                        datasets: [{ data: pmVals.length ? pmVals : [1], backgroundColor: pmLabels.length ? ['#e2136e', '#f97316', '#7c3aed', '#2563eb', '#059669'] : ['#cbd5e1'] }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+                });
+            } else {
+                charts.paymentMethods.data.labels = pmLabels.length ? pmLabels : ['No Paid TXNs'];
+                charts.paymentMethods.data.datasets[0].data = pmVals.length ? pmVals : [1];
+                charts.paymentMethods.data.datasets[0].backgroundColor = pmLabels.length ? ['#e2136e', '#f97316', '#7c3aed', '#2563eb', '#059669'] : ['#cbd5e1'];
+                charts.paymentMethods.update();
+            }
+        }
+
+        function updateKpisAndTable(data) {
+            document.getElementById('kpiSoldRevenue').textContent = '৳' + Math.round(data.totalSoldRevenue || 0).toLocaleString();
+            document.getElementById('kpiPaidCount').textContent = data.paidPaymentsCount || 0;
+            document.getElementById('kpiSoldBooks').textContent = data.completedSales || 0;
+            document.getElementById('kpiExchangeBooks').textContent = data.completedExchanges || 0;
+            document.getElementById('kpiExclusiveTotal').textContent = data.exclusiveAuctionsCount || 0;
+            document.getElementById('kpiExclusiveActive').textContent = data.activeExclusiveAuctionsCount || 0;
+            document.getElementById('kpiTotalBooks').textContent = data.totalBooks || 0;
+            document.getElementById('kpiTotalStudents').textContent = data.totalStudents || 0;
+            document.getElementById('kpiVerifiedStudents').textContent = data.verifiedStudents || 0;
+
+            const ts = new Date(data.generatedAtUtc || Date.now());
+            document.getElementById('liveLastUpdated').textContent = 'Updated: ' + ts.toISOString().substring(11, 19) + ' UTC';
+        }
+
+        async function refreshLiveAnalytics() {
+            const btn = document.getElementById('btnRefreshAnalytics');
+            if (btn) btn.disabled = true;
+            try {
+                const resp = await fetch('/admin/analytics/live-data', { headers: { 'Accept': 'application/json' } });
+                if (resp.ok) {
+                    const liveData = await resp.json();
+                    currentData = liveData;
+                    buildOrUpdateCharts(liveData);
+                    updateKpisAndTable(liveData);
+                }
+            } catch (e) {
+                console.warn('Live analytics refresh error:', e);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            buildOrUpdateCharts(currentData);
+            // Auto-refresh live graphs every 15 seconds
+            setInterval(refreshLiveAnalytics, 15000);
+        });
+    </script>
+}

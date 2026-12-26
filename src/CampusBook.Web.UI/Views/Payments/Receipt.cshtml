@@ -1,0 +1,158 @@
+@model CampusBook.Facade.ViewModels.Payments.PaymentReceiptViewModel
+@{
+    if (Model.IsAdminView)
+    {
+        Layout = "_AdminLayout";
+    }
+    ViewData["Title"] = $"Receipt #{Model.Transaction.TransactionId}";
+    var t = Model.Transaction;
+}
+
+<div class="row justify-content-center py-3">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3 d-print-none">
+            @if (Model.IsAdminView)
+            {
+                <a asp-controller="Admin" asp-action="Payments" class="btn btn-neu btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Admin Payments
+                </a>
+            }
+            else
+            {
+                <a asp-controller="Payments" asp-action="Index" class="btn btn-neu btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i> Back to My Payments
+                </a>
+            }
+            <div class="d-flex gap-2">
+                @if (t.RequestId.HasValue && !Model.IsAdminView)
+                {
+                    <a asp-controller="Requests" asp-action="Details" asp-route-id="@t.RequestId.Value" class="btn btn-neu btn-sm">
+                        <i class="bi bi-chat-dots me-1"></i> View Request &amp; Chat
+                    </a>
+                }
+                <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
+                    <i class="bi bi-printer me-1"></i> Print / Save PDF Receipt
+                </button>
+            </div>
+        </div>
+
+        <div class="neu-card p-4 p-md-5 border-0" id="receiptPrintable">
+            <!-- Header -->
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 border-bottom pb-4 mb-4">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <i class="bi bi-mortarboard fs-3 text-primary"></i>
+                        <h1 class="h4 fw-bold mb-0">CampusBook</h1>
+                    </div>
+                    <div class="text-muted small">Official Payment Transaction Receipt</div>
+                    <div class="text-muted small">University Book Exchange Marketplace (Bangladesh)</div>
+                </div>
+                <div class="text-md-end">
+                    @if (t.Status == CampusBook.Entities.PaymentStatus.Paid)
+                    {
+                        <span class="badge bg-success fs-6 px-3 py-2 mb-2">
+                            <i class="bi bi-patch-check-fill me-1"></i> PAID &amp; VERIFIED
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary fs-6 px-3 py-2 mb-2">@t.Status</span>
+                    }
+                    <div class="font-monospace small fw-bold text-dark">TXN: @t.TransactionId</div>
+                    <div class="text-muted small">Issued: @((t.PaidAt ?? t.CreatedAt).ToDateTimeText()) UTC</div>
+                </div>
+            </div>
+
+            <!-- Buyer & Seller Grid -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-6">
+                    <div class="p-3 rounded-3 border h-100" style="background: var(--cb-surface-alt);">
+                        <div class="text-uppercase small fw-bold text-muted mb-2">Paid By (Buyer)</div>
+                        <div class="fw-bold text-dark">@t.Payer.FullName</div>
+                        <div class="small text-muted">Student ID: @t.Payer.StudentId</div>
+                        <div class="small text-muted">Email: @t.Payer.Email</div>
+                        @if (!string.IsNullOrWhiteSpace(t.Payer.StudentProfile?.Department))
+                        {
+                            <div class="small text-muted">Dept: @t.Payer.StudentProfile.Department</div>
+                        }
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="p-3 rounded-3 border h-100" style="background: var(--cb-surface-alt);">
+                        <div class="text-uppercase small fw-bold text-muted mb-2">Paid To (Book Owner)</div>
+                        <div class="fw-bold text-dark">@t.Payee.FullName</div>
+                        <div class="small text-muted">Student ID: @t.Payee.StudentId</div>
+                        <div class="small text-muted">Email: @t.Payee.Email</div>
+                        @if (!string.IsNullOrWhiteSpace(t.Payee.StudentProfile?.Department))
+                        {
+                            <div class="small text-muted">Dept: @t.Payee.StudentProfile.Department</div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Itemized Table -->
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Book Description</th>
+                            <th>Listing Type</th>
+                            <th>Category</th>
+                            <th class="text-end">Amount (BDT)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <div class="fw-bold">@t.Book.Title</div>
+                                <div class="text-muted">by @t.Book.Author</div>
+                            </td>
+                            <td>
+                                @(t.BookListingType == CampusBook.Entities.ExchangeType.ExclusiveAuction ? "Exclusive Book Auction" : "Book Sale")
+                            </td>
+                            <td>@(t.Book.Category?.Name ?? "Academic")</td>
+                            <td class="text-end fw-bold fs-6">৳@t.Amount.ToString("N2")</td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-light">
+                            <td colspan="3" class="text-end fw-bold">Total Amount Paid (@t.Currency)</td>
+                            <td class="text-end fw-bold fs-5 text-success">৳@t.Amount.ToString("N2")</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- Gateway Metadata -->
+            <div class="p-3 rounded-3 border small" style="background: var(--cb-surface-alt);">
+                <div class="row g-2">
+                    <div class="col-sm-6">
+                        <span class="text-muted">Payment Gateway:</span>
+                        <strong class="ms-1">@t.GatewayName</strong>
+                    </div>
+                    <div class="col-sm-6">
+                        <span class="text-muted">Payment Method:</span>
+                        <strong class="ms-1">@(t.PaymentMethod ?? "SSLCommerz")</strong>
+                        @if (!string.IsNullOrWhiteSpace(t.CardType) && t.CardType != t.PaymentMethod)
+                        {
+                            <span class="text-muted ms-1">(@t.CardType)</span>
+                        }
+                    </div>
+                    <div class="col-sm-6">
+                        <span class="text-muted">Bank / Gateway Ref:</span>
+                        <span class="font-monospace ms-1">@(t.BankTransactionId ?? "N/A")</span>
+                    </div>
+                    <div class="col-sm-6">
+                        <span class="text-muted">Validation ID:</span>
+                        <span class="font-monospace ms-1">@(t.ValidationId ?? "N/A")</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center text-muted small mt-4 pt-3 border-top">
+                This is a computer-generated receipt from CampusBook and is valid without a physical signature.
+            </div>
+        </div>
+    </div>
+</div>

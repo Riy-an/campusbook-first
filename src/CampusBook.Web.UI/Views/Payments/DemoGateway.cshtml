@@ -1,0 +1,736 @@
+@model CampusBook.Facade.ViewModels.Payments.DemoGatewayViewModel
+@{
+    ViewData["Title"] = "SSLCommerz Secure Checkout";
+    ViewData["HideSidebar"] = true;
+    var generatedValId = $"DEMO-VAL-{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}";
+    var generatedBankRef = $"SSL-BD-{DateTime.UtcNow:HHmmss}-{Model.TransactionId[^Math.Min(6, Model.TransactionId.Length)..]}";
+}
+
+<style>
+    .ssl-shell {
+        max-width: 780px;
+        margin: 0 auto;
+    }
+    .ssl-tab-btn {
+        border: 1.5px solid var(--cb-border-soft);
+        border-radius: 12px;
+        background: var(--cb-surface);
+        padding: 0.7rem 0.9rem;
+        font-weight: 700;
+        font-size: 0.88rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+    }
+    .ssl-tab-btn.active {
+        background: #1d4ed8;
+        color: #ffffff;
+        border-color: #1d4ed8;
+        box-shadow: 0 4px 12px rgba(29, 78, 216, 0.28);
+    }
+    .ssl-provider-card {
+        border: 1.5px solid var(--cb-border-soft);
+        border-radius: 12px;
+        padding: 0.75rem 0.65rem;
+        text-align: center;
+        cursor: pointer;
+        background: #ffffff;
+        transition: all 0.2s ease;
+        user-select: none;
+    }
+    .ssl-provider-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+    .ssl-provider-card.selected {
+        border-width: 2px;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+    }
+    .ssl-card-visual {
+        background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #312e81 100%);
+        color: #ffffff;
+        border-radius: 16px;
+        padding: 1.25rem 1.4rem;
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+        position: relative;
+        overflow: hidden;
+    }
+    .ssl-card-chip {
+        width: 42px;
+        height: 30px;
+        border-radius: 6px;
+        background: linear-gradient(135deg, #fde68a 0%, #d97706 100%);
+    }
+    .mfs-box {
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1.5px solid #e2e8f0;
+        background: #ffffff;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    }
+    .mfs-header {
+        padding: 1.15rem 1.4rem;
+        color: #ffffff;
+        transition: background 0.25s ease;
+    }
+    .mfs-stepper {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: 1.25rem;
+    }
+    .mfs-step-pill {
+        flex: 1;
+        text-align: center;
+        font-size: 0.76rem;
+        font-weight: 700;
+        padding: 0.4rem 0.5rem;
+        border-radius: 999px;
+        background: #f1f5f9;
+        color: #64748b;
+        border: 1px solid #e2e8f0;
+    }
+    .mfs-step-pill.active {
+        color: #ffffff;
+        border-color: transparent;
+    }
+    .mfs-step-pill.done {
+        background: #dcfce7;
+        color: #166534;
+        border-color: #86efac;
+    }
+    .sms-toast {
+        background: #0f172a;
+        color: #f8fafc;
+        border-left: 4px solid #22c55e;
+        border-radius: 10px;
+        padding: 0.75rem 1rem;
+        font-size: 0.84rem;
+    }
+    .ssl-processing-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.65);
+        backdrop-filter: blur(3px);
+        z-index: 2000;
+        display: none;
+        align-items: center;
+        justify-content: center;
+    }
+    .ssl-processing-overlay.show {
+        display: flex;
+    }
+</style>
+
+<!-- Processing Overlay -->
+<div id="sslProcessingOverlay" class="ssl-processing-overlay">
+    <div class="bg-white rounded-4 p-4 p-md-5 text-center shadow-lg" style="max-width: 360px; width: 90%;">
+        <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+        <h5 class="fw-bold mb-1" id="processingTitle">Authorizing Payment...</h5>
+        <p class="small text-muted mb-0" id="processingSubtitle">Connecting securely to SSLCommerz Bangladesh Sandbox Gateway. Please do not close this window.</p>
+    </div>
+</div>
+
+<div class="ssl-shell py-3">
+    <div class="neu-card border-0 overflow-hidden">
+        <!-- SSLCommerz Top Branded Header -->
+        <div class="p-4 text-white" style="background: linear-gradient(135deg, #1d4ed8 0%, #0f172a 100%);">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-warning text-dark fw-bold">SSLCOMMERZ SANDBOX</span>
+                    <span class="fw-bold fs-5">Secure Checkout</span>
+                </div>
+                <div class="d-flex align-items-center gap-2 small">
+                    <span class="badge bg-light bg-opacity-25 text-white">
+                        <i class="bi bi-clock me-1"></i>Session: <span id="sessionTimer">10:00</span>
+                    </span>
+                    <span class="opacity-75"><i class="bi bi-shield-lock-fill me-1"></i>256-bit SSL</span>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 pt-3 border-top border-light border-opacity-25">
+                <div>
+                    <div class="small opacity-75">Merchant: CampusBook University Book Exchange</div>
+                    <div class="fw-semibold">@Model.BookTitle <span class="small opacity-75">(@Model.ListingTypeLabel)</span></div>
+                    <div class="font-monospace small opacity-75">TXN ID: @Model.TransactionId</div>
+                </div>
+                <div class="text-md-end">
+                    <div class="small opacity-75">Total Payable</div>
+                    <div class="fs-2 fw-bold text-warning lh-1">৳@Model.Amount.ToString("N0") <span class="fs-6 text-white fw-normal">BDT</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-4">
+            <!-- Collapsible Order Info -->
+            <div class="p-3 rounded-3 border mb-4 small" style="background: var(--cb-surface-alt);">
+                <div class="row g-2">
+                    <div class="col-sm-6"><span class="text-muted">Book:</span> <strong class="text-dark">@Model.BookTitle</strong></div>
+                    <div class="col-sm-6"><span class="text-muted">Author:</span> @Model.BookAuthor</div>
+                    <div class="col-sm-6"><span class="text-muted">Seller:</span> @Model.SellerName</div>
+                    <div class="col-sm-6"><span class="text-muted">Buyer:</span> @Model.BuyerName (@Model.BuyerEmail)</div>
+                </div>
+            </div>
+
+            <!-- Main Payment Mode Switcher: Mobile Banking vs Cards -->
+            <div class="row g-2 mb-4">
+                <div class="col-6">
+                    <button type="button" id="tabMfsBtn" class="ssl-tab-btn w-100 active" onclick="switchPaymentMode('mfs')">
+                        <i class="bi bi-phone-fill"></i>
+                        <span>Mobile Banking (bKash / Nagad / Rocket)</span>
+                    </button>
+                </div>
+                <div class="col-6">
+                    <button type="button" id="tabCardBtn" class="ssl-tab-btn w-100" onclick="switchPaymentMode('card')">
+                        <i class="bi bi-credit-card-2-front-fill"></i>
+                        <span>Debit / Credit Card (VISA / MasterCard)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Hidden Final Callback Form (submitted only after real validation completes) -->
+            <form asp-controller="Payments" asp-action="SslCommerzSuccess" method="post" id="sslFinalSuccessForm">
+                <input type="hidden" name="tran_id" value="@Model.TransactionId" />
+                <input type="hidden" name="val_id" value="@generatedValId" />
+                <input type="hidden" name="bank_tran_id" value="@generatedBankRef" />
+                <input type="hidden" name="payment_method" id="finalPaymentMethod" value="bKash Mobile Banking" />
+                <input type="hidden" name="card_type" id="finalCardType" value="bKash" />
+            </form>
+
+            <!-- ==========================================================
+                 PANEL A: MOBILE BANKING (bKash / Nagad / Rocket) — 3 STEPS
+                 Step 1: Account Number -> Step 2: OTP -> Step 3: PIN
+                 ========================================================== -->
+            <div id="mfsPanel">
+                <!-- Provider Selector -->
+                <div class="row g-2 mb-3">
+                    <div class="col-4">
+                        <div class="ssl-provider-card selected" id="prov_bkash" style="border-color: #e2136e;" onclick="selectMfsProvider('bkash')">
+                            <div class="fw-bold fs-6" style="color: #e2136e;">bKash</div>
+                            <div class="text-muted" style="font-size: 0.72rem;">5-digit PIN</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="ssl-provider-card" id="prov_nagad" onclick="selectMfsProvider('nagad')">
+                            <div class="fw-bold fs-6" style="color: #f26522;">Nagad</div>
+                            <div class="text-muted" style="font-size: 0.72rem;">4-digit PIN</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="ssl-provider-card" id="prov_rocket" onclick="selectMfsProvider('rocket')">
+                            <div class="fw-bold fs-6" style="color: #8c3494;">Rocket</div>
+                            <div class="text-muted" style="font-size: 0.72rem;">4-digit PIN</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Branded Interactive Wallet Box -->
+                <div class="mfs-box mb-4">
+                    <div class="mfs-header d-flex justify-content-between align-items-center" id="mfsBoxHeader" style="background: #e2136e;">
+                        <div>
+                            <div class="fw-bold fs-5" id="mfsBrandTitle">bKash Payment</div>
+                            <div class="small opacity-75">Invoice: @Model.TransactionId</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="small opacity-75">Amount</div>
+                            <div class="fw-bold fs-5">৳@Model.Amount.ToString("N0")</div>
+                        </div>
+                    </div>
+
+                    <div class="p-4">
+                        <!-- 3-Step Indicator -->
+                        <div class="mfs-stepper">
+                            <div class="mfs-step-pill active" id="mfsStepPill1" style="background: #e2136e;">1. Account No</div>
+                            <div class="mfs-step-pill" id="mfsStepPill2">2. Verification OTP</div>
+                            <div class="mfs-step-pill" id="mfsStepPill3">3. Wallet PIN</div>
+                        </div>
+
+                        <!-- Simulated Sandbox SMS Notification Banner -->
+                        <div id="mfsSmsToast" class="sms-toast mb-3 d-none">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-bold text-success"><i class="bi bi-chat-left-text-fill me-1"></i>Sandbox SMS Alert</span>
+                                <span class="small text-secondary">Just now</span>
+                            </div>
+                            <div id="mfsSmsBody"></div>
+                        </div>
+
+                        <div id="mfsErrorAlert" class="alert alert-danger py-2 px-3 small d-none"></div>
+
+                        <!-- STEP 1: Enter Mobile Account Number -->
+                        <div id="mfsStep1">
+                            <label class="form-label fw-bold small" id="mfsPhoneLabel">Your bKash Account Number</label>
+                            <div class="input-group mb-2">
+                                <span class="input-group-text fw-bold">+88</span>
+                                <input type="tel" id="mfsPhoneInput" class="form-control" maxlength="11"
+                                       placeholder="01XXXXXXXXX (e.g. 01712345678)" inputmode="numeric" />
+                            </div>
+                            <div class="form-text small text-muted mb-3">
+                                Enter a valid 11-digit Bangladeshi mobile number starting with <code>013–019</code>.
+                            </div>
+                            <button type="button" id="mfsSendOtpBtn" class="btn w-100 py-2 fw-bold text-white"
+                                    style="background: #e2136e;" onclick="mfsProceedToOtp()">
+                                Proceed &amp; Send OTP <i class="bi bi-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+
+                        <!-- STEP 2: Enter 6-Digit OTP -->
+                        <div id="mfsStep2" class="d-none">
+                            <div class="small text-muted mb-2">
+                                A 6-digit verification code has been sent to <strong id="mfsMaskedPhoneStep2" class="text-dark"></strong>.
+                            </div>
+                            <label class="form-label fw-bold small">Enter 6-Digit Verification Code (OTP)</label>
+                            <input type="text" id="mfsOtpInput" class="form-control text-center fw-bold fs-5 letter-spacing-2 mb-2"
+                                   maxlength="6" placeholder="• • • • • •" inputmode="numeric" autocomplete="one-time-code" />
+                            <div class="d-flex justify-content-between align-items-center small text-muted mb-3">
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" onclick="mfsGoBackToPhone()">
+                                    &larr; Change Number
+                                </button>
+                                <button type="button" id="mfsResendOtpBtn" class="btn btn-link btn-sm p-0 text-decoration-none" onclick="mfsResendOtp()" disabled>
+                                    Resend OTP (<span id="otpCountdown">30</span>s)
+                                </button>
+                            </div>
+                            <button type="button" id="mfsVerifyOtpBtn" class="btn w-100 py-2 fw-bold text-white"
+                                    style="background: #e2136e;" onclick="mfsVerifyOtp()">
+                                Verify OTP <i class="bi bi-check2-circle ms-1"></i>
+                            </button>
+                        </div>
+
+                        <!-- STEP 3: Enter Wallet PIN -->
+                        <div id="mfsStep3" class="d-none">
+                            <div class="p-2 px-3 rounded border bg-light small mb-3 d-flex justify-content-between">
+                                <span>Verified Account: <strong id="mfsMaskedPhoneStep3"></strong></span>
+                                <span class="text-success fw-bold"><i class="bi bi-patch-check-fill me-1"></i>OTP Verified</span>
+                            </div>
+                            <label class="form-label fw-bold small" id="mfsPinLabel">Enter Your 5-Digit bKash PIN</label>
+                            <input type="password" id="mfsPinInput" class="form-control text-center fw-bold fs-5 mb-2"
+                                   maxlength="5" placeholder="•••••" inputmode="numeric" autocomplete="off" />
+                            <div class="form-text small text-muted mb-3">
+                                <i class="bi bi-lock-fill me-1"></i>Sandbox PIN check — enter any <span id="mfsPinDigitsHint">5</span> numeric digits to authorize ৳@Model.Amount.ToString("N0").
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-neu px-3" onclick="mfsGoBackToPhone()">Back</button>
+                                <button type="button" id="mfsConfirmPayBtn" class="btn flex-fill py-2 fw-bold text-white"
+                                        style="background: #e2136e;" onclick="mfsConfirmPayment()">
+                                    <i class="bi bi-shield-check me-1"></i> Confirm Payment ৳@Model.Amount.ToString("N0")
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==========================================================
+                 PANEL B: CREDIT / DEBIT CARD (VISA / MasterCard / Amex)
+                 Card Number, Cardholder Name, Expiry, CVV, Billing Address
+                 ========================================================== -->
+            <div id="cardPanel" class="d-none">
+                <!-- Live Card Preview -->
+                <div class="ssl-card-visual mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="ssl-card-chip"></div>
+                        <span class="badge bg-light text-dark fw-bold px-3 py-1" id="cardBrandBadge">VISA / MASTERCARD</span>
+                    </div>
+                    <div class="font-monospace fs-4 fw-bold mb-3" id="cardPreviewNumber" style="letter-spacing: 0.12em;">
+                        •••• •••• •••• ••••
+                    </div>
+                    <div class="d-flex justify-content-between align-items-end small">
+                        <div>
+                            <div class="opacity-75" style="font-size: 0.68rem;">CARDHOLDER NAME</div>
+                            <div class="fw-bold text-uppercase" id="cardPreviewHolder">@Model.BuyerName</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="opacity-75" style="font-size: 0.68rem;">VALID THRU</div>
+                            <div class="fw-bold font-monospace" id="cardPreviewExpiry">MM/YY</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="cardErrorAlert" class="alert alert-danger py-2 px-3 small d-none"></div>
+
+                <div class="p-4 rounded-3 border bg-white mb-4">
+                    <h6 class="fw-bold small text-uppercase text-muted border-bottom pb-2 mb-3">Card Information</h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-12">
+                            <label class="form-label small fw-bold">Card Number</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-credit-card"></i></span>
+                                <input type="text" id="cardNumberInput" class="form-control font-monospace" maxlength="19"
+                                       placeholder="4242 4242 4242 4242" inputmode="numeric" autocomplete="cc-number" />
+                            </div>
+                            <div class="form-text small text-muted">Start with <code>4</code> for VISA or <code>5</code> for MasterCard (16 digits).</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Cardholder Name</label>
+                            <input type="text" id="cardHolderInput" class="form-control" value="@Model.BuyerName" placeholder="Full Name on Card" autocomplete="cc-name" />
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-bold">Expiry Date</label>
+                            <input type="text" id="cardExpiryInput" class="form-control font-monospace" maxlength="5" placeholder="MM/YY" inputmode="numeric" autocomplete="cc-exp" />
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-bold">CVV / CVC</label>
+                            <input type="password" id="cardCvvInput" class="form-control font-monospace" maxlength="4" placeholder="123" inputmode="numeric" autocomplete="cc-csc" />
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold small text-uppercase text-muted border-bottom pb-2 mb-3">Billing Address</h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-12">
+                            <label class="form-label small fw-bold">Street Address / Campus Hall</label>
+                            <input type="text" id="cardAddressInput" class="form-control form-control-sm" placeholder="e.g. House 12, Road 4, Dhanmondi / Student Hall" autocomplete="street-address" />
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small fw-bold">City</label>
+                            <input type="text" id="cardCityInput" class="form-control form-control-sm" value="Dhaka" placeholder="City" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">Postal Code</label>
+                            <input type="text" id="cardZipInput" class="form-control form-control-sm" value="1212" placeholder="1212" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Country</label>
+                            <input type="text" id="cardCountryInput" class="form-control form-control-sm" value="Bangladesh" readonly />
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn btn-primary w-100 py-2 fw-bold" onclick="submitCardPayment() ">
+                        <i class="bi bi-lock-fill me-1"></i> Pay ৳@Model.Amount.ToString("N0") Securely
+                    </button>
+                </div>
+            </div>
+
+            <!-- Fail / Cancel Test Actions -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top">
+                <div class="small text-muted">
+                    <i class="bi bi-shield-check text-success me-1"></i>Protected by SSLCommerz Sandbox Verification
+                </div>
+                <div class="d-flex gap-2">
+                    <form asp-controller="Payments" asp-action="SslCommerzFail" method="post" class="d-inline">
+                        <input type="hidden" name="tran_id" value="@Model.TransactionId" />
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Simulate Failure</button>
+                    </form>
+                    <form asp-controller="Payments" asp-action="SslCommerzCancel" method="post" class="d-inline">
+                        <input type="hidden" name="tran_id" value="@Model.TransactionId" />
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">Cancel Payment</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const mfsProviders = {
+        bkash: {
+            name: "bKash",
+            methodLabel: "bKash Mobile Banking",
+            color: "#e2136e",
+            pinLength: 5
+        },
+        nagad: {
+            name: "Nagad",
+            methodLabel: "Nagad Mobile Banking",
+            color: "#f26522",
+            pinLength: 4
+        },
+        rocket: {
+            name: "Rocket",
+            methodLabel: "Rocket (DBBL)",
+            color: "#8c3494",
+            pinLength: 4
+        }
+    };
+
+    let currentMfs = "bkash";
+    let generatedOtp = "";
+    let verifiedPhone = "";
+    let otpTimerHandle = null;
+
+    // 10-minute session countdown
+    (function startSessionCountdown() {
+        let secs = 600;
+        const el = document.getElementById("sessionTimer");
+        setInterval(() => {
+            if (secs <= 0) return;
+            secs--;
+            const m = Math.floor(secs / 60);
+            const s = secs % 60;
+            el.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+        }, 1000);
+    })();
+
+    function switchPaymentMode(mode) {
+        const mfsPanel = document.getElementById("mfsPanel");
+        const cardPanel = document.getElementById("cardPanel");
+        const tabMfs = document.getElementById("tabMfsBtn");
+        const tabCard = document.getElementById("tabCardBtn");
+
+        if (mode === "card") {
+            mfsPanel.classList.add("d-none");
+            cardPanel.classList.remove("d-none");
+            tabMfs.classList.remove("active");
+            tabCard.classList.add("active");
+        } else {
+            cardPanel.classList.add("d-none");
+            mfsPanel.classList.remove("d-none");
+            tabCard.classList.remove("active");
+            tabMfs.classList.add("active");
+        }
+    }
+
+    function selectMfsProvider(key) {
+        currentMfs = key;
+        const p = mfsProviders[key];
+
+        // Highlight provider cards
+        ["bkash", "nagad", "rocket"].forEach(k => {
+            const card = document.getElementById("prov_" + k);
+            if (k === key) {
+                card.classList.add("selected");
+                card.style.borderColor = mfsProviders[k].color;
+            } else {
+                card.classList.remove("selected");
+                card.style.borderColor = "";
+            }
+        });
+
+        // Theme box & buttons
+        document.getElementById("mfsBoxHeader").style.background = p.color;
+        document.getElementById("mfsBrandTitle").textContent = `${p.name} Payment`;
+        document.getElementById("mfsPhoneLabel").textContent = `Your ${p.name} Account Number`;
+        document.getElementById("mfsPinLabel").textContent = `Enter Your ${p.pinLength}-Digit ${p.name} PIN`;
+        document.getElementById("mfsPinDigitsHint").textContent = p.pinLength;
+        const pinInput = document.getElementById("mfsPinInput");
+        pinInput.maxLength = p.pinLength;
+        pinInput.placeholder = "•".repeat(p.pinLength);
+
+        ["mfsSendOtpBtn", "mfsVerifyOtpBtn", "mfsConfirmPayBtn"].forEach(id => {
+            document.getElementById(id).style.background = p.color;
+        });
+
+        mfsGoBackToPhone();
+    }
+
+    function setMfsStep(step) {
+        const p = mfsProviders[currentMfs];
+        document.getElementById("mfsStep1").classList.toggle("d-none", step !== 1);
+        document.getElementById("mfsStep2").classList.toggle("d-none", step !== 2);
+        document.getElementById("mfsStep3").classList.toggle("d-none", step !== 3);
+
+        [1, 2, 3].forEach(i => {
+            const pill = document.getElementById("mfsStepPill" + i);
+            pill.classList.remove("active", "done");
+            pill.style.background = "";
+            if (i < step) {
+                pill.classList.add("done");
+            } else if (i === step) {
+                pill.classList.add("active");
+                pill.style.background = p.color;
+            }
+        });
+        hideMfsError();
+    }
+
+    function showMfsError(msg) {
+        const el = document.getElementById("mfsErrorAlert");
+        el.textContent = msg;
+        el.classList.remove("d-none");
+    }
+
+    function hideMfsError() {
+        document.getElementById("mfsErrorAlert").classList.add("d-none");
+    }
+
+    function maskPhone(phone) {
+        return phone.slice(0, 3) + "****" + phone.slice(-4);
+    }
+
+    function generateAndSendOtp(phone) {
+        const p = mfsProviders[currentMfs];
+        generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+        const toast = document.getElementById("mfsSmsToast");
+        document.getElementById("mfsSmsBody").innerHTML =
+            `<strong>${p.name}</strong>: Your CampusBook payment verification code (OTP) for <strong>${maskPhone(phone)}</strong> is <span class="badge bg-success fs-6 font-monospace ms-1">${generatedOtp}</span>. Do not share this code with anyone.`;
+        toast.classList.remove("d-none");
+
+        // Resend countdown
+        let sec = 30;
+        const btn = document.getElementById("mfsResendOtpBtn");
+        btn.disabled = true;
+        clearInterval(otpTimerHandle);
+        btn.innerHTML = `Resend OTP (<span id="otpCountdown">${sec}</span>s)`;
+        otpTimerHandle = setInterval(() => {
+            sec--;
+            const span = document.getElementById("otpCountdown");
+            if (sec <= 0) {
+                clearInterval(otpTimerHandle);
+                btn.disabled = false;
+                btn.textContent = "Resend OTP";
+            } else if (span) {
+                span.textContent = sec;
+            }
+        }, 1000);
+    }
+
+    function mfsProceedToOtp() {
+        const raw = (document.getElementById("mfsPhoneInput").value || "").replace(/\D/g, "");
+        if (!/^01[3-9]\d{8}$/.test(raw)) {
+            showMfsError("Please enter a valid 11-digit Bangladeshi mobile number (e.g. 01712345678).");
+            return;
+        }
+        verifiedPhone = raw;
+        document.getElementById("mfsMaskedPhoneStep2").textContent = maskPhone(raw);
+        document.getElementById("mfsMaskedPhoneStep3").textContent = maskPhone(raw);
+        document.getElementById("mfsOtpInput").value = "";
+        generateAndSendOtp(raw);
+        setMfsStep(2);
+    }
+
+    function mfsResendOtp() {
+        if (!verifiedPhone) return;
+        generateAndSendOtp(verifiedPhone);
+    }
+
+    function mfsGoBackToPhone() {
+        clearInterval(otpTimerHandle);
+        document.getElementById("mfsSmsToast").classList.add("d-none");
+        document.getElementById("mfsOtpInput").value = "";
+        document.getElementById("mfsPinInput").value = "";
+        setMfsStep(1);
+    }
+
+    function mfsVerifyOtp() {
+        const entered = (document.getElementById("mfsOtpInput").value || "").replace(/\D/g, "");
+        if (entered.length !== 6) {
+            showMfsError("Please enter the 6-digit OTP code sent to your mobile.");
+            return;
+        }
+        if (entered !== generatedOtp) {
+            showMfsError("Incorrect verification code (OTP). Please check the Sandbox SMS alert above and try again.");
+            return;
+        }
+        document.getElementById("mfsSmsToast").classList.add("d-none");
+        document.getElementById("mfsPinInput").value = "";
+        setMfsStep(3);
+    }
+
+    function mfsConfirmPayment() {
+        const p = mfsProviders[currentMfs];
+        const pin = (document.getElementById("mfsPinInput").value || "").replace(/\D/g, "");
+        if (pin.length !== p.pinLength) {
+            showMfsError(`Please enter your ${p.pinLength}-digit ${p.name} PIN.`);
+            return;
+        }
+
+        document.getElementById("finalPaymentMethod").value = p.methodLabel;
+        document.getElementById("finalCardType").value = `${p.name} (${maskPhone(verifiedPhone)})`;
+        showProcessing(`Verifying ${p.name} PIN...`, `Authorizing ৳@Model.Amount.ToString("N0") from ${maskPhone(verifiedPhone)} via SSLCommerz...`);
+    }
+
+    // ==================== CARD PAYMENT LOGIC ====================
+    const cardNumberInput = document.getElementById("cardNumberInput");
+    const cardHolderInput = document.getElementById("cardHolderInput");
+    const cardExpiryInput = document.getElementById("cardExpiryInput");
+
+    cardNumberInput.addEventListener("input", function () {
+        let digits = this.value.replace(/\D/g, "").slice(0, 16);
+        this.value = digits.replace(/(.{4})/g, "$1 ").trim();
+
+        const preview = document.getElementById("cardPreviewNumber");
+        preview.textContent = digits.length ? this.value.padEnd(19, "•") : "•••• •••• •••• ••••";
+
+        const badge = document.getElementById("cardBrandBadge");
+        if (digits.startsWith("4")) {
+            badge.textContent = "VISA";
+        } else if (digits.startsWith("5") || digits.startsWith("2")) {
+            badge.textContent = "MASTERCARD";
+        } else if (digits.startsWith("3")) {
+            badge.textContent = "AMEX";
+        } else {
+            badge.textContent = "VISA / MASTERCARD";
+        }
+    });
+
+    cardHolderInput.addEventListener("input", function () {
+        document.getElementById("cardPreviewHolder").textContent = this.value.trim() || "CARDHOLDER NAME";
+    });
+
+    cardExpiryInput.addEventListener("input", function () {
+        let digits = this.value.replace(/\D/g, "").slice(0, 4);
+        if (digits.length >= 3) {
+            this.value = digits.slice(0, 2) + "/" + digits.slice(2);
+        } else {
+            this.value = digits;
+        }
+        document.getElementById("cardPreviewExpiry").textContent = this.value || "MM/YY";
+    });
+
+    function showCardError(msg) {
+        const el = document.getElementById("cardErrorAlert");
+        el.textContent = msg;
+        el.classList.remove("d-none");
+    }
+
+    function submitCardPayment() {
+        document.getElementById("cardErrorAlert").classList.add("d-none");
+
+        const digits = (cardNumberInput.value || "").replace(/\D/g, "");
+        const holder = (cardHolderInput.value || "").trim();
+        const expiry = (cardExpiryInput.value || "").trim();
+        const cvv = (document.getElementById("cardCvvInput").value || "").replace(/\D/g, "");
+        const address = (document.getElementById("cardAddressInput").value || "").trim();
+        const city = (document.getElementById("cardCityInput").value || "").trim();
+        const zip = (document.getElementById("cardZipInput").value || "").trim();
+
+        if (digits.length < 15 || digits.length > 16) {
+            showCardError("Please enter a valid 16-digit card number.");
+            return;
+        }
+        if (holder.length < 2) {
+            showCardError("Please enter the cardholder's full name.");
+            return;
+        }
+        if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry)) {
+            showCardError("Please enter a valid expiry date in MM/YY format.");
+            return;
+        }
+        const [mm, yy] = expiry.split("/").map(Number);
+        const now = new Date();
+        const expDate = new Date(2000 + yy, mm, 0);
+        if (expDate < new Date(now.getFullYear(), now.getMonth(), 1)) {
+            showCardError("This card appears to be expired. Please use a valid expiry date.");
+            return;
+        }
+        if (cvv.length < 3 || cvv.length > 4) {
+            showCardError("Please enter a valid 3 or 4 digit CVV/CVC security code.");
+            return;
+        }
+        if (address.length < 4 || !city || !zip) {
+            showCardError("Please complete your billing street address, city, and postal code.");
+            return;
+        }
+
+        const brand = digits.startsWith("4") ? "VISA" : (digits.startsWith("5") || digits.startsWith("2") ? "MasterCard" : (digits.startsWith("3") ? "AMEX" : "Bank Card"));
+        const last4 = digits.slice(-4);
+
+        document.getElementById("finalPaymentMethod").value = `${brand} Card`;
+        document.getElementById("finalCardType").value = `${brand} (•••• ${last4})`;
+        showProcessing("3D-Secure Bank Verification...", `Authorizing ${brand} ending in ${last4} for ৳@Model.Amount.ToString("N0")...`);
+    }
+
+    function showProcessing(title, subtitle) {
+        document.getElementById("processingTitle").textContent = title;
+        document.getElementById("processingSubtitle").textContent = subtitle;
+        document.getElementById("sslProcessingOverlay").classList.add("show");
+        setTimeout(() => {
+            document.getElementById("sslFinalSuccessForm").submit();
+        }, 1200);
+    }
+</script>
+}

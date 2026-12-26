@@ -48,9 +48,17 @@ public class BookCreateViewModel
     [Display(Name = "Price / Base Bid Price (৳)")]
     public decimal Price { get; set; }
 
-    [Range(1, 720, ErrorMessage = "Auction duration must be between 1 and 720 hours (30 days).")]
-    [Display(Name = "Auction Duration (Hours)")]
+    [Range(0, 30, ErrorMessage = "Auction days must be between 0 and 30.")]
+    [Display(Name = "Days")]
+    public int AuctionDurationDays { get; set; } = 0;
+
+    [Range(0, 720, ErrorMessage = "Auction hours must be between 0 and 720.")]
+    [Display(Name = "Hours")]
     public int AuctionDurationHours { get; set; } = 24;
+
+    [Range(0, 59, ErrorMessage = "Auction minutes must be between 0 and 59.")]
+    [Display(Name = "Minutes")]
+    public int AuctionDurationMinutes { get; set; } = 0;
 
     [Required(ErrorMessage = "Description is required.")]
     [StringLength(2500, ErrorMessage = "Description cannot exceed 2500 characters.")]

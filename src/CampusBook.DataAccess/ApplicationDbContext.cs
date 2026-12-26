@@ -17,6 +17,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<BookCategory> BookCategories => Set<BookCategory>();
     public DbSet<Book> Books => Set<Book>();
     public DbSet<BookBid> BookBids => Set<BookBid>();
+    public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
     public DbSet<BookRequest> BookRequests => Set<BookRequest>();
     public DbSet<ExchangeOffer> ExchangeOffers => Set<ExchangeOffer>();
     public DbSet<WishlistItem> WishlistItems => Set<WishlistItem>();
@@ -176,6 +177,47 @@ public class ApplicationDbContext : DbContext
             entity.HasOne(bb => bb.Bidder)
                 .WithMany()
                 .HasForeignKey(bb => bb.BidderId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // PaymentTransaction configuration (SSLCommerz Payments & Receipts)
+        modelBuilder.Entity<PaymentTransaction>(entity =>
+        {
+            entity.ToTable("PaymentTransactions");
+            entity.HasKey(p => p.PaymentId);
+            entity.Property(p => p.TransactionId).IsRequired().HasMaxLength(80);
+            entity.Property(p => p.Amount).HasPrecision(18, 2);
+            entity.Property(p => p.Currency).IsRequired().HasMaxLength(10);
+            entity.Property(p => p.GatewayName).IsRequired().HasMaxLength(80);
+            entity.Property(p => p.PaymentMethod).HasMaxLength(80);
+            entity.Property(p => p.CardType).HasMaxLength(80);
+            entity.Property(p => p.BankTransactionId).HasMaxLength(120);
+            entity.Property(p => p.ValidationId).HasMaxLength(120);
+
+            entity.HasIndex(p => p.TransactionId).IsUnique();
+            entity.HasIndex(p => p.Status);
+            entity.HasIndex(p => p.PayerId);
+            entity.HasIndex(p => p.BookId);
+            entity.HasIndex(p => p.RequestId);
+
+            entity.HasOne(p => p.Book)
+                .WithMany()
+                .HasForeignKey(p => p.BookId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(p => p.Request)
+                .WithMany()
+                .HasForeignKey(p => p.RequestId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(p => p.Payer)
+                .WithMany()
+                .HasForeignKey(p => p.PayerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(p => p.Payee)
+                .WithMany()
+                .HasForeignKey(p => p.PayeeId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 

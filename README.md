@@ -470,11 +470,64 @@ dotnet test CampusBook.sln
 | `ExchangeHistoryTests.cs` | 2 | Completed transactions ledger, role breakdown (Sold, Purchased, Exchanged), preservation of offered book details |
 | `PermissionAuthorizationTests.cs` | 38 | Seed integrity, default group permissions, admin full access, moderator elevation, legacy role inheritance, inactive fail-closed, direct grants/denials, sliding memory cache with instant invalidation, auto-group assignment during registration, ASP.NET Core authorization handler evaluation, and controller action attribute verification |
 | `AdminModuleTests.cs` | 13 | Admin authorization policies, real-time KPI aggregates, student search/filter, ID verification status transitions, account suspension/reactivation, self-suspension protection, book moderation (approve/reject/archive), category & course management, request administrative cancellation with book release, abuse report lifecycle, review moderation, sanitized CSV exports, and immutable audit log recording |
-| **Total** | **117** | **100% Pass Rate (0 Failures, 0 Skipped)** |
+| `PermissionsAndAppealsTests.cs` | 3 | Custom role CRUD with permission checkboxes, email-based user access syncing, 3-report auto-restriction with dynamic 1/2-report warning notifications, restricted login detection, appeal submission, and admin approval restoring access |
+| `ExclusiveAuctionTests.cs` | 1 | Exclusive book auction creation, featured 1st-page listing, owner/low/tie bid rejection, outbid notifications, and automatic award to highest bidder on timer expiration |
+| `PaymentAndAnalyticsTests.cs` | 2 | Minute-based exclusive auction duration validation, SSLCommerz sandbox checkout & official receipt generation with access isolation, and real-time admin analytics (sold revenue, payment method breakdown, user ranking leaderboard) |
+| **Total** | **123** | **Comprehensive Automated Coverage across Student, Auction, Payment & Admin Modules** |
 
 ---
 
-## 6. Running the Application
+## 6. Recent Feature Additions
+
+### Exclusive Book Auctions (Days, Hours & Minutes Bidding)
+- **Listing Option:** Students can publish a book as an **Exclusive Book (Live Auction)** (`ExchangeType.ExclusiveAuction`) with a **Base Bid Price (৳)** and custom duration supporting **Days, Hours, and Minutes** (1 minute up to 30 days, with quick presets: `5 Min`, `30 Min`, `1 Hr`, `6 Hrs`, `1 Day`, `3 Days`, `7 Days`).
+- **Featured Top Placement & Premium Look:** Active exclusive auctions appear in a distinct dark-indigo & gold **Featured Exclusive Books — Live Bidding** showcase strip at the top of the Landing Page (`/`) and Page 1 of Browse Books (`/books`), complete with live ticking countdown timers.
+- **Live Bidding & Auto-Award:** Students place bids starting at or above the base price (each new bid must exceed the current highest bid). Outbid students and book owners receive real-time notifications. When the countdown expires, the system automatically awards the book to the highest bidder, marks it `Reserved`, creates an accepted `BookRequest` + chat `Conversation`, and notifies both parties.
+
+### Payment Module & SSLCommerz Sandbox Integration (Bangladesh)
+- **Supported Listings:** Available for both **Book Sale** listings (direct checkout or from accepted requests) and **Exclusive Book Auctions** (winning bidder checkout from the awarded request).
+- **SSLCommerz Free Sandbox API + Built-in Demo Checkout:**
+  - Implemented via `ISslCommerzService` / `SslCommerzService` (`https://sandbox.sslcommerz.com/gwprocess/v4/api.php` & validation API) and `IPaymentFacade` / `PaymentFacade`.
+  - Configure your free SSLCommerz Sandbox credentials in `src/CampusBook.Web.UI/appsettings.json` (obtain free test credentials at `https://developer.sslcommerz.com/registration/`):
+    ```json
+    "SslCommerz": {
+      "StoreId": "your_sandbox_store_id",
+      "StorePassword": "your_sandbox_store_password",
+      "IsSandbox": true,
+      "DemoFallbackEnabled": true
+    }
+    ```
+  - Out of the box (with placeholder credentials or offline), CampusBook seamlessly routes to an interactive **SSLCommerz Bangladesh Sandbox Demo Checkout** (`/payments/sslcommerz-demo/{tranId}`) supporting **bKash, Nagad, Rocket, VISA, and MasterCard** test payments plus simulated failure/cancellation flows.
+- **Official Printable Transaction Receipts (User & Admin):**
+  - Users can view and print/save PDF receipts at `/payments/receipt/{id}` and browse their payment history under **My Payments** (`/payments`).
+  - Administrators can monitor all platform payments, filter by status/search, and inspect/print any user's receipt at **Admin Portal → Payments & Receipts** (`/admin/payments`).
+
+### Real-Time Visual Admin Analytics (Chart.js)
+- **Live Auto-Refreshing Dashboard (`/admin/analytics`):** Powered by **Chart.js 4** and a real-time JSON endpoint (`/admin/analytics/live-data`) that auto-refreshes every 15 seconds (plus manual **Refresh Live** button):
+  - **Monthly Sold Revenue (৳ BDT) & Book Volume** (dual-axis Bar + Line chart comparing Sold Books, Exchanged Books, and Sold Price revenue).
+  - **Marketplace Composition** (Sold Books vs. Exchanged Books vs. Exclusive Auctions doughnut chart).
+  - **Student Ranking Leaderboard** (Horizontal Bar Chart + ranked medal table by activity score, books sold, books exchanged, revenue earned, and ratings).
+  - **Books by Academic Category**, **Monthly Student Registrations**, and **SSLCommerz Payment Methods Share**.
+
+### Enhanced Admin Permissions & 3-Report Auto-Restriction with Appeals
+- **Email & Checkbox Permission Management (`/admin/permissions`):** Assign roles and fine-grained permission checkboxes using **User Email** (instead of numeric User ID), create/edit/delete custom roles, and inspect or edit every user's granted access from a searchable detail list.
+- **User Reporting, Dynamic Warning Countdown & Appeals:** Students can report other users directly from **Report Issue** (`/reports/create`), Browse Books cards, Book Details, and Public Profiles. Reported users receive dynamic warning notifications and a Dashboard warning banner (*1 report → 2 more before restriction*, *2 reports → 1 more before restriction*). Reaching **3 active reports** automatically restricts the account, shows a restriction message on login with an **Appeal for Admin Review** option (`/account/appeal`), and allows Admins to approve or reject appeals at `/admin/appeals` to restore access.
+
+---
+
+## 7. Running Migrations & the Application
+
+Apply all EF Core migrations (including `AddAccountAppealsAndReportedUser`, `AddExclusiveBookAuctions`, and `AddPaymentTransactions`) via Visual Studio Package Manager Console:
+
+```powershell
+Update-Database -Project CampusBook.DataAccess -StartupProject CampusBook.Web.UI
+```
+
+Or via .NET CLI:
+
+```powershell
+dotnet ef database update --project src/CampusBook.DataAccess --startup-project src/CampusBook.Web.UI
+```
 
 To run the web application locally:
 

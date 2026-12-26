@@ -964,23 +964,148 @@ public class AdminFacade : IAdminFacade
         var transTrends = await _adminRepo.GetTransactionTrendsAsync(6);
         var catDist = await _adminRepo.GetCategoryDistributionAsync();
 
+        var now = DateTime.UtcNow;
+        var exclusiveTotal = await _dbContext.Books.AsNoTracking().CountAsync(b => b.IsExclusive);
+        var activeExclusive = await _dbContext.Books.AsNoTracking().CountAsync(b =>
+            b.IsExclusive && !b.AuctionFinalized && b.Status == BookStatus.Available && b.AuctionEndsAt.HasValue && b.AuctionEndsAt.Value > now);
+
+        // Online payment analytics
+        var paidPayments = await _dbContext.PaymentTransactions
+            .AsNoTracking()
+            .Where(p => p.Status == PaymentStatus.Paid)
+            .ToListAsync();
+
+        var paidOnlineVolume = paidPayments.Sum(p => p.Amount);
+        var paidRequestIds = paidPayments.Where(p => p.RequestId.HasValue).Select(p => p.RequestId!.Value).ToHashSet();
+
+        // Completed sale/auction requests (including offline handovers)
+        var completedRequests = await _dbContext.BookRequests
+            .Include(r => r.Book)
+            .AsNoTracking()
+            .Where(r => r.Status == RequestStatus.Completed)
+            .ToListAsync();
+
+        var unpaidCompletedSalesRevenue = completedRequests
+            .Where(r => (r.Book.ExchangeType == ExchangeType.Sale || r.Book.ExchangeType == ExchangeType.ExclusiveAuction) && !paidRequestIds.Contains(r.RequestId))
+            .Sum(r => r.Book.Price);
+
+        var totalSoldRevenue = paidOnlineVolume + unpaidCompletedSalesRevenue;
+        var totalSoldBooksCount = Math.Max(completedSales, paidPayments.Count);
+
+        // Monthly 6-month series for Sold Revenue (BDT), Sold Count, and Exchange Quantity
+        var monthlySoldRevenue = new Dictionary<string, decimal>();
+        var monthlySoldCount = new Dictionary<string, int>();
+        var monthlyExchangeCount = new Dictionary<string, int>();
+
+        for (int i = 5; i >= 0; i--)
+        {
+            var mStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(-i);
+            var mEnd = mStart.AddMonths(1);
+            var label = mStart.ToString("MMM yyyy");
+
+            var monthPaid = paidPayments.Where(p => (p.PaidAt ?? p.CreatedAt) >= mStart && (p.PaidAt ?? p.CreatedAt) < mEnd).ToList();
+            var monthComp = completedRequests.Where(r => (r.UpdatedAt ?? r.CreatedAt) >= mStart && (r.UpdatedAt ?? r.CreatedAt) < mEnd).ToList();
+
+            var monthUnpaidSales = monthComp
+                .Where(r => (r.Book.ExchangeType == ExchangeType.Sale || r.Book.ExchangeType == ExchangeType.ExclusiveAuction) && !paidRequestIds.Contains(r.RequestId))
+                .ToList();
+
+            monthlySoldRevenue[label] = monthPaid.Sum(p => p.Amount) + monthUnpaidSales.Sum(r => r.Book.Price);
+            monthlySoldCount[label] = monthPaid.Count + monthUnpaidSales.Count;
+            monthlyExchangeCount[label] = monthComp.Count(r => r.Book.ExchangeType == ExchangeType.Exchange);
+        }
+
+        // Payment method breakdown
+        var methodBreakdown = paidPayments
+            .GroupBy(p => string.IsNullOrWhiteSpace(p.PaymentMethod) ? "SSLCommerz" : p.PaymentMethod!)
+            .OrderByDescending(g => g.Count())
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        // Real-time User Ranking (Top 8 students by completed sales, exchanges, listings, and reviews)
+        var students = await _dbContext.Users
+            .Include(u => u.StudentProfile)
+            .Include(u => u.Books)
+            .Include(u => u.ReviewsReceived)
+            .AsNoTracking()
+            .Where(u => u.RoleId == 1)
+            .ToListAsync();
+
+        var rankings = new List<UserRankingItem>();
+        foreach (var s in students)
+        {
+            var soldFromPaid = paidPayments.Count(p => p.PayeeId == s.UserId);
+            var soldFromCompleted = completedRequests.Count(r => r.Book.OwnerId == s.UserId &&
+                (r.Book.ExchangeType == ExchangeType.Sale || r.Book.ExchangeType == ExchangeType.ExclusiveAuction) && !paidRequestIds.Contains(r.RequestId));
+            var booksSold = soldFromPaid + soldFromCompleted;
+
+            var booksExchanged = completedRequests.Count(r =>
+                r.Book.ExchangeType == ExchangeType.Exchange && (r.Book.OwnerId == s.UserId || r.RequesterId == s.UserId));
+
+            var revenueEarned = paidPayments.Where(p => p.PayeeId == s.UserId).Sum(p => p.Amount)
+                + completedRequests.Where(r => r.Book.OwnerId == s.UserId &&
+                    (r.Book.ExchangeType == ExchangeType.Sale || r.Book.ExchangeType == ExchangeType.ExclusiveAuction) && !paidRequestIds.Contains(r.RequestId))
+                    .Sum(r => r.Book.Price);
+
+            var visibleReviews = s.ReviewsReceived.Where(rev => !rev.IsHidden).ToList();
+            var avgRating = visibleReviews.Count > 0 ? Math.Round(visibleReviews.Average(rev => rev.Rating), 1) : 0.0;
+            var listingsCount = s.Books.Count;
+            var score = (booksSold * 15) + (booksExchanged * 15) + (listingsCount * 3) + (int)Math.Round(avgRating * 5);
+
+            rankings.Add(new UserRankingItem
+            {
+                UserId = s.UserId,
+                FullName = s.FullName,
+                StudentId = s.StudentId,
+                Department = s.StudentProfile?.Department ?? "General",
+                BooksSold = booksSold,
+                BooksExchanged = booksExchanged,
+                ListingsCount = listingsCount,
+                TotalRevenueEarned = revenueEarned,
+                AverageRating = avgRating,
+                ActivityScore = score
+            });
+        }
+
+        var topRanked = rankings
+            .OrderByDescending(r => r.ActivityScore)
+            .ThenByDescending(r => r.TotalRevenueEarned)
+            .ThenBy(r => r.FullName)
+            .Take(8)
+            .ToList();
+
+        for (int i = 0; i < topRanked.Count; i++)
+        {
+            topRanked[i].Rank = i + 1;
+        }
+
         return new AnalyticsDashboardViewModel
         {
             TotalStudents = totalStudents,
             VerifiedStudents = verifiedStudents,
             SuspendedStudents = suspendedStudents,
             TotalBooks = totalBooks,
-            CompletedSales = completedSales,
+            CompletedSales = totalSoldBooksCount,
             CompletedExchanges = completedExchanges,
+            ExclusiveAuctionsCount = exclusiveTotal,
+            ActiveExclusiveAuctionsCount = activeExclusive,
+            TotalSoldRevenue = totalSoldRevenue,
+            PaidPaymentsCount = paidPayments.Count,
+            TotalPaidOnlineVolume = paidOnlineVolume,
             TotalRequests = totalRequests,
             AcceptedRequests = acceptedRequests,
             RejectedRequests = rejectedRequests,
             CancelledRequests = cancelledRequests,
             TotalReports = totalReports,
             ResolvedReports = resolvedReports,
+            GeneratedAtUtc = now,
             RegistrationTrends = regTrends,
             TransactionTrends = transTrends,
-            CategoryDistribution = catDist
+            CategoryDistribution = catDist,
+            MonthlySoldRevenue = monthlySoldRevenue,
+            MonthlySoldCount = monthlySoldCount,
+            MonthlyExchangeCount = monthlyExchangeCount,
+            PaymentMethodBreakdown = methodBreakdown,
+            TopRankedUsers = topRanked
         };
     }
 

@@ -68,7 +68,11 @@
             </a>
             <a asp-controller="Admin" asp-action="Analytics" 
                class="btn btn-sm @(currentAction == "Analytics" ? "btn-primary" : "btn-neu")" style="white-space: nowrap;">
-                <i class="bi bi-graph-up me-1"></i> Analytics &amp; CSV
+                <i class="bi bi-graph-up me-1"></i> Analytics &amp; Graphs
+            </a>
+            <a asp-controller="Admin" asp-action="Payments" 
+               class="btn btn-sm @(currentAction.Contains("Payment") ? "btn-primary" : "btn-neu")" style="white-space: nowrap;">
+                <i class="bi bi-credit-card me-1"></i> Payments &amp; Receipts
             </a>
             <a asp-controller="Admin" asp-action="AuditLogs" 
                class="btn btn-sm @(currentAction == "AuditLogs" ? "btn-primary" : "btn-neu")" style="white-space: nowrap;">

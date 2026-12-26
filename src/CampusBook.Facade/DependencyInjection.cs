@@ -46,6 +46,7 @@ public static class DependencyInjection
         services.AddScoped<IFileStorageService, FileStorageService>();
         services.AddSingleton<IEmailSender, DevelopmentEmailSender>();
         services.AddScoped<IAuditLogService, AuditLogService>();
+        services.AddScoped<ISslCommerzService, SslCommerzService>();
 
         // 4. Business Facades
         services.AddScoped<IUserFacade, UserFacade>();
@@ -60,6 +61,7 @@ public static class DependencyInjection
         services.AddScoped<IExchangeHistoryFacade, ExchangeHistoryFacade>();
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<IAdminFacade, AdminFacade>();
+        services.AddScoped<IPaymentFacade, PaymentFacade>();
 
         return services;
     }

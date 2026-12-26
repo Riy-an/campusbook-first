@@ -4,6 +4,7 @@ using CampusBook.Entities;
 using CampusBook.Facade.Interface;
 using CampusBook.Facade.Services;
 using CampusBook.Facade.ViewModels.Admin;
+using CampusBook.Facade.ViewModels.Payments;
 using CampusBook.Framework;
 using CampusBook.Web.UI.Authorization;
 using Microsoft.AspNetCore.Authorization;
@@ -17,17 +18,20 @@ public class AdminController : Controller
     private readonly IAdminFacade _adminFacade;
     private readonly IPermissionService _permissionService;
     private readonly IAuditLogService _auditLogService;
+    private readonly IPaymentFacade _paymentFacade;
     private readonly ILogger<AdminController> _logger;
 
     public AdminController(
         IAdminFacade adminFacade,
         IPermissionService permissionService,
         IAuditLogService auditLogService,
+        IPaymentFacade paymentFacade,
         ILogger<AdminController> logger)
     {
         _adminFacade = adminFacade;
         _permissionService = permissionService;
         _auditLogService = auditLogService;
+        _paymentFacade = paymentFacade;
         _logger = logger;
     }
 
@@ -573,6 +577,44 @@ public class AdminController : Controller
     {
         var model = await _adminFacade.GetAnalyticsAsync();
         return View(model);
+    }
+
+    [HttpGet]
+    [Route(UrlRewrite.Admin.AnalyticsLiveData)]
+    [HasPermission(AppPermissions.Admin.AnalyticsView)]
+    public async Task<IActionResult> AnalyticsLiveData()
+    {
+        var model = await _adminFacade.GetAnalyticsAsync();
+        return Json(model);
+    }
+
+    // --- Payments & Receipts Oversight ---
+    [HttpGet]
+    [Route(UrlRewrite.Admin.Payments)]
+    [HasPermission(AppPermissions.Admin.AnalyticsView)]
+    public async Task<IActionResult> Payments(PaymentStatus? status, string? search)
+    {
+        var model = await _paymentFacade.GetAllPaymentsForAdminAsync(status, search);
+        return View(model);
+    }
+
+    [HttpGet]
+    [Route(UrlRewrite.Admin.PaymentReceipt)]
+    [HasPermission(AppPermissions.Admin.AnalyticsView)]
+    public async Task<IActionResult> PaymentReceipt(int id)
+    {
+        var transaction = await _paymentFacade.GetReceiptAsync(id, GetCurrentAdminId(), isAdmin: true);
+        if (transaction == null)
+        {
+            TempData["ErrorMessage"] = "Transaction receipt not found.";
+            return RedirectToAction(nameof(Payments));
+        }
+
+        return View("~/Views/Payments/Receipt.cshtml", new PaymentReceiptViewModel
+        {
+            Transaction = transaction,
+            IsAdminView = true
+        });
     }
 
     [HttpGet]

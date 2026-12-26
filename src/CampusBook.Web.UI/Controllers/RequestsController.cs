@@ -13,15 +13,18 @@ public class RequestsController : Controller
 {
     private readonly IBookRequestFacade _requestFacade;
     private readonly IUserFacade _userFacade;
+    private readonly IPaymentFacade _paymentFacade;
     private readonly ILogger<RequestsController> _logger;
 
     public RequestsController(
         IBookRequestFacade requestFacade,
         IUserFacade userFacade,
+        IPaymentFacade paymentFacade,
         ILogger<RequestsController> logger)
     {
         _requestFacade = requestFacade;
         _userFacade = userFacade;
+        _paymentFacade = paymentFacade;
         _logger = logger;
     }
 
@@ -130,6 +133,7 @@ public class RequestsController : Controller
             return RedirectToAction(nameof(Sent));
         }
 
+        ViewBag.PaidPayment = await _paymentFacade.GetPaidPaymentForRequestAsync(id);
         return View(details);
     }
 
