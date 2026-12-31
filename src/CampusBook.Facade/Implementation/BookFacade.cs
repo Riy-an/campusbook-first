@@ -61,7 +61,7 @@ public class BookFacade : IBookFacade
         filter.Books = new PaginatedList<BookItemViewModel>(bookItems, totalCount, filter.PageIndex, filter.PageSize);
         if (filter.PageIndex == 1 && !filter.ExchangeType.HasValue)
         {
-            filter.ExclusiveBooks = await GetActiveExclusiveBooksAsync(6);
+            filter.ExclusiveBooks = await LoadActiveExclusiveBooksAsync(6);
         }
         filter.Categories = await GetCategoriesDropdownAsync(filter.CategoryId);
         filter.Departments = await GetDepartmentsDropdownAsync(filter.DepartmentId);
@@ -72,6 +72,11 @@ public class BookFacade : IBookFacade
     public async Task<List<BookItemViewModel>> GetActiveExclusiveBooksAsync(int take = 6)
     {
         await _bookRepository.FinalizeExpiredAuctionsAsync();
+        return await LoadActiveExclusiveBooksAsync(take);
+    }
+
+    private async Task<List<BookItemViewModel>> LoadActiveExclusiveBooksAsync(int take)
+    {
         var exclusive = await _bookRepository.GetActiveExclusiveBooksAsync(take);
         return exclusive.Select(MapToItemViewModel).ToList();
     }

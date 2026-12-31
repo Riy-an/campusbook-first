@@ -34,6 +34,20 @@
     </div>
 </div>
 
+<!-- Async AI Analyst Summary Card -->
+<form id="aiInsightsTokenForm" class="d-none">@Html.AntiForgeryToken()</form>
+<div id="aiInsightsHost" data-url="/admin/ai/insights" data-refresh-url="/admin/ai/insights/refresh">
+    <div class="cb-ai-insights-card mb-4">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+            <span class="fw-bold small">Loading AI Analyst Summary...</span>
+        </div>
+        <div class="cb-ai-skeleton mb-2" style="width: 65%;"></div>
+        <div class="cb-ai-skeleton mb-2" style="width: 90%;"></div>
+        <div class="cb-ai-skeleton" style="width: 45%;"></div>
+    </div>
+</div>
+
 <!-- Real-Time KPI Cards -->
 <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-6 g-3 mb-4">
     <div class="col">
@@ -350,6 +364,10 @@
                 charts.paymentMethods.data.datasets[0].backgroundColor = pmLabels.length ? ['#e2136e', '#f97316', '#7c3aed', '#2563eb', '#059669'] : ['#cbd5e1'];
                 charts.paymentMethods.update();
             }
+
+            if (typeof window.cbApplyChartTheme === 'function') {
+                window.cbApplyChartTheme();
+            }
         }
 
         function updateKpisAndTable(data) {
@@ -391,4 +409,5 @@
             setInterval(refreshLiveAnalytics, 15000);
         });
     </script>
+    <script src="~/js/admin-insights.js" asp-append-version="true"></script>
 }

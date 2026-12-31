@@ -1,0 +1,119 @@
+@model CampusBook.Facade.ViewModels.Ai.AdminAiInsightsViewModel
+
+<div class="cb-ai-insights-card mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 pb-2 mb-3 border-bottom">
+        <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="text-primary fs-5"><i class="bi bi-stars"></i></span>
+                <h5 class="h6 fw-bold mb-0">AI Analyst Summary</h5>
+                @if (Model.UsedAi)
+                {
+                    <span class="badge bg-primary"><i class="bi bi-cpu me-1"></i>Gemini</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary"><i class="bi bi-sliders me-1"></i>Rule-based</span>
+                }
+                <span class="text-muted small">Updated @Model.GeneratedAtUtc.ToString("HH:mm") UTC</span>
+            </div>
+            <div class="fw-bold mt-2">@Model.Headline</div>
+        </div>
+
+        <button type="button" id="cbRefreshAiInsights" class="btn btn-neu btn-sm">
+            <i class="bi bi-arrow-clockwise"></i> Refresh Insights
+        </button>
+    </div>
+
+    <p class="small text-muted mb-3">@Model.Summary</p>
+
+    <div class="row g-3 small">
+        <div class="col-md-6 col-xl-3">
+            <div class="p-2 rounded border h-100">
+                <div class="fw-bold text-success mb-2"><i class="bi bi-trophy me-1"></i>Top Performers</div>
+                @if (Model.TopPerformers.Any())
+                {
+                    <ul class="ps-3 mb-0">
+                        @foreach (var item in Model.TopPerformers)
+                        {
+                            <li class="mb-1">@item</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <span class="text-muted">Not enough sales data yet.</span>
+                }
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="p-2 rounded border h-100">
+                <div class="fw-bold text-warning mb-2"><i class="bi bi-graph-down-arrow me-1"></i>Falling Behind</div>
+                @if (Model.FallingBehind.Any())
+                {
+                    <ul class="ps-3 mb-0">
+                        @foreach (var item in Model.FallingBehind)
+                        {
+                            <li class="mb-1">@item</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <span class="text-muted">No lagging categories detected.</span>
+                }
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="p-2 rounded border h-100">
+                <div class="fw-bold text-info mb-2"><i class="bi bi-people me-1"></i>User Segments</div>
+                @if (Model.UserSegments.Any())
+                {
+                    <ul class="ps-3 mb-0">
+                        @foreach (var item in Model.UserSegments)
+                        {
+                            <li class="mb-1">@item</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <span class="text-muted">Segment metrics pending.</span>
+                }
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="p-2 rounded border h-100">
+                <div class="fw-bold text-primary mb-2"><i class="bi bi-lightbulb me-1"></i>Recommendations</div>
+                @if (Model.Recommendations.Any())
+                {
+                    <ul class="ps-3 mb-0">
+                        @foreach (var item in Model.Recommendations)
+                        {
+                            <li class="mb-1">@item</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <span class="text-muted">No recommendations at this time.</span>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Risks.Any())
+    {
+        <div class="mt-3 p-2 rounded border border-danger-subtle small">
+            <div class="fw-bold text-danger mb-1"><i class="bi bi-exclamation-octagon me-1"></i>Risks &amp; Attention Needed</div>
+            <ul class="ps-3 mb-0">
+                @foreach (var risk in Model.Risks)
+                {
+                    <li>@risk</li>
+                }
+            </ul>
+        </div>
+    }
+</div>

@@ -188,7 +188,8 @@
                                 </div>
                                 @foreach (var p in moduleGroup.Value)
                                 {
-                                    <div class="form-check mb-0">
+                                    var permAnchorId = "perm-" + p.Name.Replace('.', '-');
+                                    <div class="form-check mb-0 cb-perm-anchor" id="@permAnchorId">
                                         <input class="form-check-input role-perm-cb" type="checkbox"
                                                name="selectedPermissionIds" value="@p.PermissionId"
                                                id="newrole_perm_@p.PermissionId" />
@@ -338,5 +339,22 @@
                 row.style.display = text.includes(q) ? '' : 'none';
             });
         }
+
+        function highlightPermissionFromHash() {
+            if (!window.location.hash || !window.location.hash.startsWith('#perm-')) return;
+            const target = document.querySelector(window.location.hash);
+            if (!target) return;
+            const collapse = target.closest('.collapse');
+            if (collapse && typeof bootstrap !== 'undefined') {
+                bootstrap.Collapse.getOrCreateInstance(collapse, { toggle: false }).show();
+            }
+            target.classList.remove('cb-perm-highlight');
+            void target.offsetWidth;
+            target.classList.add('cb-perm-highlight');
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        document.addEventListener('DOMContentLoaded', highlightPermissionFromHash);
+        window.addEventListener('hashchange', highlightPermissionFromHash);
     </script>
 }

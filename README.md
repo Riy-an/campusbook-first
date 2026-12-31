@@ -473,7 +473,8 @@ dotnet test CampusBook.sln
 | `PermissionsAndAppealsTests.cs` | 3 | Custom role CRUD with permission checkboxes, email-based user access syncing, 3-report auto-restriction with dynamic 1/2-report warning notifications, restricted login detection, appeal submission, and admin approval restoring access |
 | `ExclusiveAuctionTests.cs` | 1 | Exclusive book auction creation, featured 1st-page listing, owner/low/tie bid rejection, outbid notifications, and automatic award to highest bidder on timer expiration |
 | `PaymentAndAnalyticsTests.cs` | 2 | Minute-based exclusive auction duration validation, SSLCommerz sandbox checkout & official receipt generation with access isolation, and real-time admin analytics (sold revenue, payment method breakdown, user ranking leaderboard) |
-| **Total** | **123** | **Comprehensive Automated Coverage across Student, Auction, Payment & Admin Modules** |
+| `AiFeaturesTests.cs` | 10 | `SemanticTextMatcher` permission tokenization, AI Book Finder fallback & Gemini intent parsing with unknown-category sanitization, auto-classification fallback & invalid-ID rejection, Admin AI Analyst fallback summary, `[ValidateAntiForgeryToken]` verification on AI POST actions, and Admin semantic search ranking |
+| **Total** | **133** | **Comprehensive Automated Coverage across Student, Auction, Payment, AI & Admin Modules** |
 
 ---
 
@@ -512,6 +513,24 @@ dotnet test CampusBook.sln
 ### Enhanced Admin Permissions & 3-Report Auto-Restriction with Appeals
 - **Email & Checkbox Permission Management (`/admin/permissions`):** Assign roles and fine-grained permission checkboxes using **User Email** (instead of numeric User ID), create/edit/delete custom roles, and inspect or edit every user's granted access from a searchable detail list.
 - **User Reporting, Dynamic Warning Countdown & Appeals:** Students can report other users directly from **Report Issue** (`/reports/create`), Browse Books cards, Book Details, and Public Profiles. Reported users receive dynamic warning notifications and a Dashboard warning banner (*1 report → 2 more before restriction*, *2 reports → 1 more before restriction*). Reaching **3 active reports** automatically restricts the account, shows a restriction message on login with an **Appeal for Admin Review** option (`/account/appeal`), and allows Admins to approve or reject appeals at `/admin/appeals` to restore access.
+
+### UI, Dark Mode & AI Features
+- **Dark / Light Mode Toggle:** Instant no-flash theme switcher in the topbar (`localStorage["cb-theme"]` with `prefers-color-scheme` fallback) using Bootstrap 5.3 `data-bs-theme` tokens and automatic Chart.js re-theming (`cbApplyChartTheme`).
+- **Upgraded Collapsible Left Sidebar (`_Sidebar.cshtml`):** Deep indigo-violet gradient sidebar (light mode) and dark-slate indigo gradient (dark mode) with highlighted collapsible section groups (**Discover**, **Exchange Hub**, **Payments**, **Administration**, **Account**), persisted open/closed states, and smooth icon-only collapse on desktop + responsive mobile drawer.
+- **Top Search & Filter Bar on Browse Books (`/books`):** Moved filters from the left sidebar to a full-width top bar with active filter chips, mobile collapsible facet row, 4-column responsive book grid, and quick **Ask the AI book finder** launcher.
+- **Admin Semantic Command Search (`Ctrl+K`, `/admin/search`):** Available across the Admin Portal header; searches admin pages, settings, granular permissions (e.g., typing `Requests.ViewOwn` deep-links and highlights that permission in `/admin/permissions`), live students, and books, with an optional **Ask AI** fallback.
+- **AI Book Finder Chat Widget (`/ai/book-assistant`):** Floating bottom-right assistant grounded strictly on live SQL Server catalogue data. Understands natural-language queries like *"I need a book related to Database Management System under 250 taka or exchange in fair condition"*, applies budget/type/condition filters with smart relaxation, and links directly to matching books.
+- **Automatic Category & Department Classification (`/ai/suggest-classification`):** On **Publish Book** (`/books/create`) and **Edit Book**, students can click **Suggest with AI** (or blur the description field) to auto-select the best matching active Category and Department while retaining full manual override.
+- **AI Analyst Summary (`/admin/ai/insights`):** Async, cached (30-min) executive summary card on the **Admin Dashboard** and **Analytics** page highlighting top performers, lagging/stale categories, user segments, risks, and actionable recommendations.
+- **Gemini Configuration & Graceful Fallback:**
+  - Configure your Google AI Studio API key **outside source control** via .NET User Secrets or environment variable:
+    ```powershell
+    dotnet user-secrets set "Gemini:ApiKey" "<YOUR_GEMINI_API_KEY>" --project src/CampusBook.Web.UI
+    # Or environment variable:
+    # Gemini__ApiKey=<YOUR_GEMINI_API_KEY>
+    ```
+  - Model setting in `appsettings.json` under `Gemini:Model` (default: `gemini-flash-latest`).
+  - All AI endpoints are protected with ASP.NET Core fixed-window rate limiting (`15 req/min` per user/IP) and `[ValidateAntiForgeryToken]`, and automatically fall back to deterministic rule-based / semantic-matching logic when Gemini is offline or unconfigured.
 
 ---
 

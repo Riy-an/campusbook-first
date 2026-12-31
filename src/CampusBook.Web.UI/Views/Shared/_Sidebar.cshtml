@@ -1,0 +1,333 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    bool Is(string controller, string? action = null) =>
+        string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase) &&
+        (action == null || string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase));
+
+    bool IsAdminAction(Func<string, bool> predicate) =>
+        string.Equals(currentController, "Admin", StringComparison.OrdinalIgnoreCase) && predicate(currentAction);
+
+    string Active(bool condition) => condition ? "active" : "";
+
+    var isAuth = User.Identity?.IsAuthenticated == true;
+    var isAdmin = isAuth && User.IsInRole("Admin");
+
+    var discoverActive = Is("Books", "Index") || Is("WantedBooks", "Index") || Is("WantedBooks", "MyPosts");
+    var exchangeActive = Is("Dashboard") || Is("Books", "MyBooks") || Is("Requests", "Received") ||
+                         Is("Requests", "Sent") || Is("History") || Is("Wishlist") || Is("Messages");
+    var paymentsActive = Is("Payments");
+    var adminActive = Is("Admin");
+    var accountActive = Is("Profile", "Index") || Is("Profile", "Edit") || Is("Reports") ||
+                        Is("Account", "Login") || Is("Account", "Register");
+}
+
+<aside id="cbSidebar" class="cb-sidebar" aria-label="Main Navigation">
+    <!-- Sidebar Brand Header -->
+    <div class="cb-sidebar-brand">
+        <a class="cb-brand-link" asp-controller="Home" asp-action="Index">
+            <span class="cb-brand-icon"><i class="bi bi-mortarboard"></i></span>
+            <span class="cb-brand-text">CampusBook</span>
+        </a>
+        <button type="button" id="cbDesktopSidebarToggle" class="cb-sidebar-toggle-btn" title="Collapse Sidebar" aria-label="Toggle Sidebar">
+            <span class="cb-toggle-icon"><i class="bi bi-chevron-left"></i></span>
+        </button>
+    </div>
+
+    <!-- Scrollable Collapsible Navigation Groups -->
+    <nav class="cb-sidebar-nav" aria-label="Sidebar sections">
+        <!-- Group: Discover -->
+        <div class="cb-nav-group @(discoverActive ? "is-open" : "")" data-group-id="discover">
+            <button type="button" class="cb-nav-group-toggle @(discoverActive ? "has-active" : "")"
+                    aria-expanded="@(discoverActive ? "true" : "false")" aria-controls="grp-discover">
+                <span class="cb-group-icon"><i class="bi bi-compass"></i></span>
+                <span class="cb-group-label">Discover</span>
+                <i class="bi bi-chevron-down cb-group-chevron"></i>
+            </button>
+            <ul class="cb-nav-sublist" id="grp-discover">
+                <li>
+                    <a class="cb-nav-link @Active(Is("Books", "Index"))" asp-controller="Books" asp-action="Index" title="Browse Books">
+                        <span class="cb-nav-icon"><i class="bi bi-book"></i></span>
+                        <span class="cb-nav-label">Browse Books</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="cb-nav-link @Active(Is("WantedBooks", "Index"))" asp-controller="WantedBooks" asp-action="Index" title="Wanted Books">
+                        <span class="cb-nav-icon"><i class="bi bi-megaphone"></i></span>
+                        <span class="cb-nav-label">Wanted Books</span>
+                    </a>
+                </li>
+                @if (isAuth)
+                {
+                    <li>
+                        <a class="cb-nav-link @Active(Is("WantedBooks", "MyPosts"))" asp-controller="WantedBooks" asp-action="MyPosts" title="My Wanted Posts">
+                            <span class="cb-nav-icon"><i class="bi bi-bookmark-star"></i></span>
+                            <span class="cb-nav-label">My Wanted Posts</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </div>
+
+        @if (isAuth)
+        {
+            <!-- Group: Exchange Hub -->
+            <div class="cb-nav-group @(exchangeActive ? "is-open" : "")" data-group-id="exchange">
+                <button type="button" class="cb-nav-group-toggle @(exchangeActive ? "has-active" : "")"
+                        aria-expanded="@(exchangeActive ? "true" : "false")" aria-controls="grp-exchange">
+                    <span class="cb-group-icon"><i class="bi bi-arrow-left-right"></i></span>
+                    <span class="cb-group-label">Exchange Hub</span>
+                    <i class="bi bi-chevron-down cb-group-chevron"></i>
+                </button>
+                <ul class="cb-nav-sublist" id="grp-exchange">
+                    <li>
+                        <a class="cb-nav-link @Active(Is("Dashboard"))" asp-controller="Dashboard" asp-action="Index" title="Dashboard">
+                            <span class="cb-nav-icon"><i class="bi bi-speedometer2"></i></span>
+                            <span class="cb-nav-label">Dashboard</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="cb-nav-link @Active(Is("Books", "MyBooks"))" asp-controller="Books" asp-action="MyBooks" title="My Books">
+                            <span class="cb-nav-icon"><i class="bi bi-journal-bookmark"></i></span>
+                            <span class="cb-nav-label">My Books</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="cb-nav-link @Active(Is("Requests", "Received"))" asp-controller="Requests" asp-action="Received" title="Incoming Requests">
+                            <span class="cb-nav-icon"><i class="bi bi-inbox"></i></span>
+                            <span class="cb-nav-label">Incoming Requests</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="cb-nav-link @Active(Is("Requests", "Sent"))" asp-controller="Requests" asp-action="Sent" title="Sent Requests">
+                            <span class="cb-nav-icon"><i class="bi bi-send"></i></span>
+                            <span class="cb-nav-label">Sent Requests</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="cb-nav-link @Active(Is("History"))" asp-controller="History" asp-action="Index" title="Exchange History">
+                            <span class="cb-nav-icon"><i class="bi bi-clock-history"></i></span>
+                            <span class="cb-nav-label">Exchange History</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="cb-nav-link @Active(Is("Wishlist"))" asp-controller="Wishlist" asp-action="Index" title="Wishlist">
+                            <span class="cb-nav-icon"><i class="bi bi-heart"></i></span>
+                            <span class="cb-nav-label">Wishlist</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="cb-nav-link @Active(Is("Messages"))" asp-controller="Messages" asp-action="Index" title="Messages">
+                            <span class="cb-nav-icon"><i class="bi bi-chat-dots"></i></span>
+                            <span class="cb-nav-label">Messages</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Group: Payments -->
+            <div class="cb-nav-group @(paymentsActive ? "is-open" : "")" data-group-id="payments">
+                <button type="button" class="cb-nav-group-toggle @(paymentsActive ? "has-active" : "")"
+                        aria-expanded="@(paymentsActive ? "true" : "false")" aria-controls="grp-payments">
+                    <span class="cb-group-icon"><i class="bi bi-wallet2"></i></span>
+                    <span class="cb-group-label">Payments</span>
+                    <i class="bi bi-chevron-down cb-group-chevron"></i>
+                </button>
+                <ul class="cb-nav-sublist" id="grp-payments">
+                    <li>
+                        <a class="cb-nav-link @Active(Is("Payments"))" asp-controller="Payments" asp-action="Index" title="My Payments">
+                            <span class="cb-nav-icon"><i class="bi bi-credit-card"></i></span>
+                            <span class="cb-nav-label">My Payments</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            @if (isAdmin)
+            {
+                <!-- Group: Administration -->
+                <div class="cb-nav-group @(adminActive ? "is-open" : "")" data-group-id="admin">
+                    <button type="button" class="cb-nav-group-toggle cb-nav-group-admin @(adminActive ? "has-active" : "")"
+                            aria-expanded="@(adminActive ? "true" : "false")" aria-controls="grp-admin">
+                        <span class="cb-group-icon"><i class="bi bi-shield-lock"></i></span>
+                        <span class="cb-group-label">Administration</span>
+                        <i class="bi bi-chevron-down cb-group-chevron"></i>
+                    </button>
+                    <ul class="cb-nav-sublist" id="grp-admin">
+                        <li>
+                            <a class="cb-nav-link @Active(IsAdminAction(a => a == "Index"))" asp-controller="Admin" asp-action="Index" title="Admin Dashboard">
+                                <span class="cb-nav-icon"><i class="bi bi-speedometer2"></i></span>
+                                <span class="cb-nav-label">Admin Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="cb-nav-link @Active(IsAdminAction(a => a.StartsWith("Student")))" asp-controller="Admin" asp-action="Students" title="Students">
+                                <span class="cb-nav-icon"><i class="bi bi-people"></i></span>
+                                <span class="cb-nav-label">Students</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="cb-nav-link @Active(IsAdminAction(a => a.StartsWith("Book")))" asp-controller="Admin" asp-action="Books" title="Book Listings">
+                                <span class="cb-nav-icon"><i class="bi bi-book"></i></span>
+                                <span class="cb-nav-label">Book Listings</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="cb-nav-link @Active(IsAdminAction(a => a.Contains("Categor")))" asp-controller="Admin" asp-action="Categories" title="Categories">
+                                <span class="cb-nav-icon"><i class="bi bi-tags"></i></span>
+                                <span class="cb-nav-label">Categories</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="cb-nav-link @Active(IsAdminAction(a => a.Contains("Department")))" asp-controller="Admin" asp-action="Departments" title="Departments">
+                                <span class="cb-nav-icon"><i class="bi bi-building"></i></span>
+                                <span class="cb-nav-label">Departments</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="cb-nav-link @Active(IsAdminAction(a => a.Contains("Course")))" asp-controller="Admin" asp-action="Courses" title="Courses">
+                                <span class="cb-nav-icon"><i class="bi bi-journal-text"></i></span>
+                                <span class="cb-nav-label">Courses</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="cb-nav-link @Active(IsAdminAction(a => a.Contains("Request") || a == "Exchanges"))" asp-controller="Admin" asp-action="Requests" title="Requests & Trades">
+                                <span class="cb-nav-icon"><i class="bi bi-arrow-left-right"></i></span>
+                                <span class="cb-nav-label">Requests &amp; Trades</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="cb-nav-link @Active(IsAdminAction(a => a.Contains("Report")))" asp-controller="Admin" asp-action="Reports" title="Reports & Flags">
+                                <span class="cb-nav-icon"><i class="bi bi-exclamation-triangle"></i></span>
+                                <span class="cb-nav-label">Reports &amp; Flags</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="cb-nav-link @Active(IsAdminAction(a => a.Contains("Appeal")))" asp-controller="Admin" asp-action="Appeals" title="Appeals">
+                                <span class="cb-nav-icon"><i class="bi bi-envelope-exclamation"></i></span>
+                                <span class="cb-nav-label">Appeals</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="cb-nav-link @Active(IsAdminAction(a => a.Contains("Review")))" asp-controller="Admin" asp-action="Reviews" title="Reviews">
+                                <span class="cb-nav-icon"><i class="bi bi-star"></i></span>
+                                <span class="cb-nav-label">Reviews</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="cb-nav-link @Active(IsAdminAction(a => a == "Analytics"))" asp-controller="Admin" asp-action="Analytics" title="Analytics & AI Insights">
+                                <span class="cb-nav-icon"><i class="bi bi-graph-up"></i></span>
+                                <span class="cb-nav-label">Analytics &amp; AI Insights</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="cb-nav-link @Active(IsAdminAction(a => a.Contains("Payment")))" asp-controller="Admin" asp-action="Payments" title="Payments & Receipts">
+                                <span class="cb-nav-icon"><i class="bi bi-credit-card-2-front"></i></span>
+                                <span class="cb-nav-label">Payments &amp; Receipts</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="cb-nav-link @Active(IsAdminAction(a => a == "AuditLogs"))" asp-controller="Admin" asp-action="AuditLogs" title="Security Logs">
+                                <span class="cb-nav-icon"><i class="bi bi-file-earmark-lock"></i></span>
+                                <span class="cb-nav-label">Security Logs</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="cb-nav-link @Active(IsAdminAction(a => a.Contains("Permission") || a.Contains("Role") || a.Contains("UserAccess")))" asp-controller="Admin" asp-action="Permissions" title="Permissions & Roles">
+                                <span class="cb-nav-icon"><i class="bi bi-key"></i></span>
+                                <span class="cb-nav-label">Permissions &amp; Roles</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            }
+        }
+
+        <!-- Group: Account -->
+        <div class="cb-nav-group @(accountActive ? "is-open" : "")" data-group-id="account">
+            <button type="button" class="cb-nav-group-toggle @(accountActive ? "has-active" : "")"
+                    aria-expanded="@(accountActive ? "true" : "false")" aria-controls="grp-account">
+                <span class="cb-group-icon"><i class="bi bi-person-circle"></i></span>
+                <span class="cb-group-label">Account</span>
+                <i class="bi bi-chevron-down cb-group-chevron"></i>
+            </button>
+            <ul class="cb-nav-sublist" id="grp-account">
+                @if (isAuth)
+                {
+                    <li>
+                        <a class="cb-nav-link @Active(Is("Profile", "Index"))" asp-controller="Profile" asp-action="Index" title="My Profile">
+                            <span class="cb-nav-icon"><i class="bi bi-person"></i></span>
+                            <span class="cb-nav-label">My Profile</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="cb-nav-link @Active(Is("Profile", "Edit"))" asp-controller="Profile" asp-action="Edit" title="Edit Profile">
+                            <span class="cb-nav-icon"><i class="bi bi-gear"></i></span>
+                            <span class="cb-nav-label">Edit Profile</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="cb-nav-link @Active(Is("Reports"))" asp-controller="Reports" asp-action="Create" title="Report Issue">
+                            <span class="cb-nav-icon"><i class="bi bi-exclamation-triangle"></i></span>
+                            <span class="cb-nav-label">Report Issue</span>
+                        </a>
+                    </li>
+                }
+                else
+                {
+                    <li>
+                        <a class="cb-nav-link @Active(Is("Account", "Login"))" asp-controller="Account" asp-action="Login" title="Sign In">
+                            <span class="cb-nav-icon"><i class="bi bi-key"></i></span>
+                            <span class="cb-nav-label">Sign In</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="cb-nav-link @Active(Is("Account", "Register"))" asp-controller="Account" asp-action="Register" title="Register">
+                            <span class="cb-nav-icon"><i class="bi bi-person-plus"></i></span>
+                            <span class="cb-nav-label">Register</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Sidebar Footer (User / Session Pill) -->
+    <div class="cb-sidebar-footer">
+        @if (isAuth)
+        {
+            <div class="cb-user-pill">
+                <span class="cb-avatar-sm">
+                    @(User.Identity?.Name?.Substring(0, 1).ToUpper() ?? "U")
+                </span>
+                <div class="cb-user-info">
+                    <div class="cb-user-name" title="@User.Identity?.Name">@User.Identity?.Name</div>
+                    <div class="cb-user-role">
+                        @if (isAdmin)
+                        {
+                            <span class="badge bg-warning-subtle text-warning border cb-role-badge">Administrator</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-primary-subtle text-primary border cb-role-badge">Verified Student</span>
+                        }
+                    </div>
+                </div>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="m-0 p-0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="cb-sidebar-logout-btn" title="Sign Out" aria-label="Sign Out">
+                        <i class="bi bi-box-arrow-right"></i>
+                    </button>
+                </form>
+            </div>
+        }
+        else
+        {
+            <div class="d-grid gap-2">
+                <a asp-controller="Account" asp-action="Login" class="btn btn-sm cb-sidebar-cta-ghost w-100">Sign In</a>
+                <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-sm w-100">Register</a>
+            </div>
+        }
+    </div>
+</aside>

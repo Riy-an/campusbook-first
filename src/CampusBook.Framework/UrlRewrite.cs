@@ -152,5 +152,14 @@ public static class UrlRewrite
         public const string AppealApprove = "admin/appeals/approve/{id}";
         public const string AppealReject = "admin/appeals/reject/{id}";
     }
+
+    public static class Ai
+    {
+        public const string BookAssistant = "ai/book-assistant";
+        public const string SuggestClassification = "ai/suggest-classification";
+        public const string AdminInsights = "admin/ai/insights";
+        public const string AdminInsightsRefresh = "admin/ai/insights/refresh";
+        public const string AdminSearch = "admin/search";
+    }
 }
 

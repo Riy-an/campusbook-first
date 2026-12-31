@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace CampusBook.Facade;
 
@@ -47,6 +48,12 @@ public static class DependencyInjection
         services.AddSingleton<IEmailSender, DevelopmentEmailSender>();
         services.AddScoped<IAuditLogService, AuditLogService>();
         services.AddScoped<ISslCommerzService, SslCommerzService>();
+        services.Configure<GeminiOptions>(configuration.GetSection("Gemini"));
+        services.AddHttpClient<IGeminiClient, GeminiClient>((sp, client) =>
+        {
+            var opts = sp.GetRequiredService<IOptions<GeminiOptions>>().Value;
+            client.Timeout = TimeSpan.FromSeconds(Math.Clamp(opts.TimeoutSeconds, 5, 60));
+        });
 
         // 4. Business Facades
         services.AddScoped<IUserFacade, UserFacade>();
@@ -62,6 +69,7 @@ public static class DependencyInjection
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<IAdminFacade, AdminFacade>();
         services.AddScoped<IPaymentFacade, PaymentFacade>();
+        services.AddScoped<IAiAssistantFacade, AiAssistantFacade>();
 
         return services;
     }

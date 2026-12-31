@@ -73,6 +73,17 @@
                             <span asp-validation-for="DepartmentId" class="text-danger small"></span>
                         </div>
 
+                        <div class="col-12">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <button type="button" id="cbSuggestClassifyBtn" class="btn btn-neu btn-sm">
+                                    <i class="bi bi-magic text-primary"></i> Suggest with AI
+                                </button>
+                                <span id="cbClassifyStatus" class="small text-muted">
+                                    Auto-suggest category and department from title &amp; description.
+                                </span>
+                            </div>
+                        </div>
+
                         <div class="col-md-6">
                             <label asp-for="Condition" class="form-label"></label>
                             <select asp-for="Condition" class="form-select">
@@ -134,6 +145,7 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/book-classify.js" asp-append-version="true"></script>
     <script>
         function updatePriceInputState() {
             var type = $('#exchangeTypeSelect').val();

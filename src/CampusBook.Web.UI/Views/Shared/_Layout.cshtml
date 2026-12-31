@@ -1,17 +1,31 @@
-@using Microsoft.AspNetCore.Identity
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var isGuestOnPublicCatalog = User.Identity?.IsAuthenticated != true &&
         (string.Equals(currentController, "Books", StringComparison.OrdinalIgnoreCase) ||
          string.Equals(currentController, "WantedBooks", StringComparison.OrdinalIgnoreCase));
     var hideSidebar = ((ViewData["HideSidebar"] as bool?) == true) || isGuestOnPublicCatalog;
+    var showBookAssistant = !string.Equals(currentController, "Account", StringComparison.OrdinalIgnoreCase) &&
+                            !string.Equals(currentController, "Admin", StringComparison.OrdinalIgnoreCase);
 }
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="light">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - CampusBook</title>
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem("cb-theme");
+                var theme = (saved === "dark" || saved === "light")
+                    ? saved
+                    : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+                document.documentElement.setAttribute("data-bs-theme", theme);
+            } catch (e) {
+                document.documentElement.setAttribute("data-bs-theme", "light");
+            }
+        })();
+    </script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -28,222 +42,15 @@
     <div class="cb-app-layout">
         @if (!hideSidebar)
         {
-            <!-- ==========================================
-                 Left-Side Vertical Navigation Sidebar
-                 ========================================== -->
-            <aside id="cbSidebar" class="cb-sidebar" aria-label="Main Navigation">
-            <!-- Sidebar Brand Header -->
-            <div class="cb-sidebar-brand">
-                <a class="cb-brand-link" asp-controller="Home" asp-action="Index">
-                    <span class="cb-brand-icon"><i class="bi bi-mortarboard"></i></span>
-                    <span class="cb-brand-text">CampusBook</span>
-                </a>
-                <button type="button" id="cbDesktopSidebarToggle" class="cb-sidebar-toggle-btn" title="Collapse Sidebar" aria-label="Toggle Sidebar">
-                    <span class="cb-toggle-icon"><i class="bi bi-chevron-left"></i></span>
-                </button>
-            </div>
-
-            <!-- Scrollable Navigation Items -->
-            <div class="cb-sidebar-nav">
-                <!-- Category: DISCOVER -->
-                <div class="cb-nav-category">Discover</div>
-                <ul class="cb-nav-list">
-                    <li>
-                        <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Books" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")" 
-                           asp-controller="Books" asp-action="Index" title="Browse Books">
-                            <span class="cb-nav-icon"><i class="bi bi-book"></i></span>
-                            <span class="cb-nav-label">Browse Books</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "WantedBooks" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")" 
-                           asp-controller="WantedBooks" asp-action="Index" title="Wanted Books">
-                            <span class="cb-nav-icon"><i class="bi bi-megaphone"></i></span>
-                            <span class="cb-nav-label">Wanted Books</span>
-                        </a>
-                    </li>
-                </ul>
-
-                @if (User.Identity?.IsAuthenticated == true)
-                {
-                    <!-- Category: EXCHANGE HUB -->
-                    <div class="cb-nav-category">Exchange Hub</div>
-                    <ul class="cb-nav-list">
-                        <li>
-                            <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "active" : "")" 
-                               asp-controller="Dashboard" asp-action="Index" title="Dashboard">
-                                <span class="cb-nav-icon"><i class="bi bi-speedometer2"></i></span>
-                                <span class="cb-nav-label">Dashboard</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Books" && ViewContext.RouteData.Values["action"]?.ToString() == "MyBooks" ? "active" : "")" 
-                               asp-controller="Books" asp-action="MyBooks" title="My Book Listings">
-                                <span class="cb-nav-icon"><i class="bi bi-journal-bookmark"></i></span>
-                                <span class="cb-nav-label">My Books</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Requests" && ViewContext.RouteData.Values["action"]?.ToString() == "Received" ? "active" : "")" 
-                               asp-controller="Requests" asp-action="Received" title="Incoming Requests">
-                                <span class="cb-nav-icon"><i class="bi bi-inbox"></i></span>
-                                <span class="cb-nav-label">Incoming Requests</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Requests" && ViewContext.RouteData.Values["action"]?.ToString() == "Sent" ? "active" : "")" 
-                               asp-controller="Requests" asp-action="Sent" title="Sent Requests">
-                                <span class="cb-nav-icon"><i class="bi bi-send"></i></span>
-                                <span class="cb-nav-label">Sent Requests</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "History" ? "active" : "")" 
-                               asp-controller="History" asp-action="Index" title="Exchange History">
-                                <span class="cb-nav-icon"><i class="bi bi-clock-history"></i></span>
-                                <span class="cb-nav-label">Exchange History</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Payments" ? "active" : "")" 
-                               asp-controller="Payments" asp-action="Index" title="My Payments & Receipts">
-                                <span class="cb-nav-icon"><i class="bi bi-credit-card"></i></span>
-                                <span class="cb-nav-label">My Payments</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Wishlist" ? "active" : "")" 
-                               asp-controller="Wishlist" asp-action="Index" title="Saved Wishlist">
-                                <span class="cb-nav-icon"><i class="bi bi-heart-fill"></i></span>
-                                <span class="cb-nav-label">Wishlist</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Messages" ? "active" : "")" 
-                               asp-controller="Messages" asp-action="Index" title="Direct Messaging">
-                                <span class="cb-nav-icon"><i class="bi bi-chat-dots"></i></span>
-                                <span class="cb-nav-label">Messages</span>
-                            </a>
-                        </li>
-                    </ul>
-
-                    @if (User.IsInRole("Admin"))
-                    {
-                        <!-- Category: ADMINISTRATION -->
-                        <div class="cb-nav-category">Administration</div>
-                        <ul class="cb-nav-list">
-                            <li>
-                                <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Admin" ? "active" : "")" 
-                                   asp-controller="Admin" asp-action="Index" title="Admin Portal">
-                                    <span class="cb-nav-icon" style="background: rgba(245, 158, 11, 0.15); color: #b45309;"><i class="bi bi-shield-check"></i></span>
-                                    <span class="cb-nav-label text-warning fw-bold">Admin Portal</span>
-                                    <span class="cb-nav-badge badge bg-warning text-dark">Panel</span>
-                                </a>
-                            </li>
-                        </ul>
-                    }
-                }
-
-                <!-- Category: ACCOUNT & SUPPORT -->
-                <div class="cb-nav-category">Account & Support</div>
-                <ul class="cb-nav-list">
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        <li>
-                            <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Profile" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")" 
-                               asp-controller="Profile" asp-action="Index" title="My Profile">
-                                <span class="cb-nav-icon"><i class="bi bi-person"></i></span>
-                                <span class="cb-nav-label">My Profile</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Profile" && ViewContext.RouteData.Values["action"]?.ToString() == "Edit" ? "active" : "")" 
-                               asp-controller="Profile" asp-action="Edit" title="Edit Profile">
-                                <span class="cb-nav-icon"><i class="bi bi-gear"></i></span>
-                                <span class="cb-nav-label">Edit Profile</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" ? "active" : "")" 
-                               asp-controller="Reports" asp-action="Create" title="Submit Report">
-                                <span class="cb-nav-icon"><i class="bi bi-exclamation-triangle"></i></span>
-                                <span class="cb-nav-label">Report Issue</span>
-                            </a>
-                        </li>
-                    }
-                    else
-                    {
-                        <li>
-                            <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Account" && ViewContext.RouteData.Values["action"]?.ToString() == "Login" ? "active" : "")" 
-                               asp-controller="Account" asp-action="Login" title="Sign In">
-                                <span class="cb-nav-icon"><i class="bi bi-key"></i></span>
-                                <span class="cb-nav-label">Sign In</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="cb-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Account" && ViewContext.RouteData.Values["action"]?.ToString() == "Register" ? "active" : "")" 
-                               asp-controller="Account" asp-action="Register" title="Register Account">
-                                <span class="cb-nav-icon"><i class="bi bi-person-plus"></i></span>
-                                <span class="cb-nav-label">Register</span>
-                            </a>
-                        </li>
-                    }
-                </ul>
-            </div>
-
-            <!-- Sidebar Footer (User / Session Pill) -->
-            <div class="cb-sidebar-footer">
-                @if (User.Identity?.IsAuthenticated == true)
-                {
-                    <div class="cb-user-pill">
-                        <span class="cb-avatar-sm">
-                            @(User.Identity.Name?.Substring(0, 1).ToUpper() ?? "U")
-                        </span>
-                        <div class="cb-user-info">
-                            <div class="cb-user-name" title="@User.Identity.Name">@User.Identity.Name</div>
-                            <div class="cb-user-role">
-                                @if (User.IsInRole("Admin"))
-                                {
-                                    <span class="badge bg-warning text-dark py-0 px-2" style="font-size: 0.65rem;">Administrator</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-primary py-0 px-2" style="font-size: 0.65rem;">Verified Student</span>
-                                }
-                            </div>
-                        </div>
-                        <form asp-controller="Account" asp-action="Logout" method="post" class="m-0 p-0">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="cb-icon-btn" title="Sign Out" style="width: 34px; height: 34px; font-size: 0.85rem;">
-                                <i class="bi bi-box-arrow-right"></i>
-                            </button>
-                        </form>
-                    </div>
-                }
-                else
-                {
-                    <div class="d-grid gap-2">
-                        <a asp-controller="Account" asp-action="Login" class="btn btn-neu btn-sm w-100">Sign In</a>
-                        <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-sm w-100">Register</a>
-                    </div>
-                }
-            </div>
-        </aside>
-
-        <!-- Mobile Drawer Backdrop Overlay -->
-        <div id="cbSidebarBackdrop" class="cb-backdrop" aria-hidden="true"></div>
+            <partial name="_Sidebar" />
+            <div id="cbSidebarBackdrop" class="cb-backdrop" aria-hidden="true"></div>
         }
 
-        <!-- ==========================================
-             Main Wrapper (Topbar + Content + Footer)
-             ========================================== -->
         <div class="cb-main-wrapper @(hideSidebar ? "cb-main-fullwidth" : "")">
-            <!-- Topbar Sticky Header -->
             <header class="cb-topbar">
                 <div class="cb-topbar-left">
                     @if (hideSidebar)
                     {
-                        <!-- Brand logo in topbar for fullwidth pages -->
                         <a class="cb-brand-link" asp-controller="Home" asp-action="Index">
                             <span class="cb-brand-icon text-primary"><i class="bi bi-mortarboard"></i></span>
                             <span class="cb-brand-text">CampusBook</span>
@@ -265,27 +72,29 @@
                 </div>
 
                 <div class="cb-topbar-right">
+                    <!-- Theme Toggle (Always Available) -->
+                    <button type="button" id="cbThemeToggle" class="cb-icon-btn cb-theme-toggle" title="Toggle Dark / Light Mode" aria-label="Toggle Dark or Light Mode">
+                        <i class="bi bi-moon-stars"></i>
+                    </button>
+
                     @if (User.Identity?.IsAuthenticated == true)
                     {
-                        <!-- Quick Action: Publish Book -->
                         <a asp-controller="Books" asp-action="Create" class="btn btn-primary btn-sm d-none d-md-inline-flex align-items-center gap-1">
                             <i class="bi bi-plus-lg"></i>
                             <span>Publish Book</span>
                         </a>
 
-                        <!-- Notifications Bell Pill -->
-                        <a asp-controller="Notifications" asp-action="Index" class="cb-icon-btn" title="Notifications">
+                        <a asp-controller="Notifications" asp-action="Index" class="cb-icon-btn" title="Notifications" aria-label="Notifications">
                             <i class="bi bi-bell"></i>
                         </a>
 
-                        <!-- User Profile Dropdown -->
                         <div class="dropdown">
-                            <button class="btn btn-neu btn-sm dropdown-toggle d-flex align-items-center gap-2 py-1 px-2" 
+                            <button class="btn btn-neu btn-sm dropdown-toggle d-flex align-items-center gap-2 py-1 px-2"
                                     type="button" id="topbarUserDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                                <span class="cb-avatar-sm" style="width: 28px; height: 28px; font-size: 0.8rem;">
+                                <span class="cb-avatar-sm cb-avatar-topbar">
                                     @(User.Identity.Name?.Substring(0, 1).ToUpper() ?? "U")
                                 </span>
-                                <span class="fw-bold d-none d-md-inline" style="font-size: 0.88rem;">@User.Identity.Name</span>
+                                <span class="fw-bold d-none d-md-inline cb-topbar-username">@User.Identity.Name</span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="topbarUserDropdown">
                                 @if (User.IsInRole("Admin"))
@@ -293,17 +102,15 @@
                                     <li><a class="dropdown-item fw-bold text-warning" asp-controller="Admin" asp-action="Index"><i class="bi bi-shield-check me-2"></i>Admin Portal</a></li>
                                     <li><hr class="dropdown-divider"></li>
                                 }
-                                <li><a class="dropdown-item" asp-controller="Profile" asp-action="Index">My Profile</a></li>
-                                <li><a class="dropdown-item" asp-controller="Profile" asp-action="Edit">Edit Profile</a></li>
-                                <li><a class="dropdown-item" asp-controller="Books" asp-action="MyBooks">My Book Listings</a></li>
-                                <li><a class="dropdown-item" asp-controller="History" asp-action="Index">Exchange History</a></li>
-                                <li><a class="dropdown-item" asp-controller="Wishlist" asp-action="Index">Saved Wishlist</a></li>
-                                <li><a class="dropdown-item" asp-controller="WantedBooks" asp-action="MyPosts">My Wanted Posts</a></li>
+                                <li><a class="dropdown-item" asp-controller="Profile" asp-action="Index"><i class="bi bi-person me-2"></i>My Profile</a></li>
+                                <li><a class="dropdown-item" asp-controller="Profile" asp-action="Edit"><i class="bi bi-gear me-2"></i>Edit Profile</a></li>
                                 <li><hr class="dropdown-divider"></li>
                                 <li>
                                     <form asp-controller="Account" asp-action="Logout" method="post" class="px-2 py-1">
                                         @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-danger btn-sm w-100">Sign Out</button>
+                                        <button type="submit" class="btn btn-danger btn-sm w-100">
+                                            <i class="bi bi-box-arrow-right me-1"></i> Sign Out
+                                        </button>
                                     </form>
                                 </li>
                             </ul>
@@ -319,30 +126,36 @@
                 </div>
             </header>
 
-            <!-- Main RenderBody Content -->
             <main role="main" class="cb-content-body">
                 <partial name="_AlertMessages" />
                 @RenderBody()
             </main>
 
-            <!-- Neumorphic Footer -->
             <footer class="cb-footer text-center">
                 <div class="container-fluid">
-                    <p class="mb-1 fw-bold text-dark">
+                    <p class="mb-1 fw-bold cb-footer-brand">
                         &copy; @DateTime.UtcNow.Year CampusBook &mdash; University Book Exchange System.
                     </p>
                     <p class="mb-0 text-muted small">
-                        Smooth Soft UI &bull; Safe peer-to-peer textbook resale and academic book exchanges for verified university students.
+                        Safe peer-to-peer textbook resale, live exclusive auctions, and academic book exchanges for verified university students.
                     </p>
                 </div>
             </footer>
         </div>
     </div>
 
-    <!-- Scripts -->
+    @if (showBookAssistant)
+    {
+        <partial name="_BookAssistant" />
+    }
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (showBookAssistant)
+    {
+        <script src="~/js/book-assistant.js" asp-append-version="true"></script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -59,11 +59,28 @@
     </div>
 </div>
 
+<!-- Async AI Analyst Summary Card -->
+<form id="aiInsightsTokenForm" class="d-none">@Html.AntiForgeryToken()</form>
+<div id="aiInsightsHost" data-url="/admin/ai/insights" data-refresh-url="/admin/ai/insights/refresh">
+    <div class="cb-ai-insights-card mb-4">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+            <span class="fw-bold small">Loading AI Analyst Summary...</span>
+        </div>
+        <div class="cb-ai-skeleton mb-2" style="width: 65%;"></div>
+        <div class="cb-ai-skeleton mb-2" style="width: 90%;"></div>
+        <div class="cb-ai-skeleton" style="width: 45%;"></div>
+    </div>
+</div>
+
 <!-- Secondary Metrics Breakdown -->
 <div class="row row-cols-1 row-cols-lg-3 g-3 mb-4">
     <div class="col">
         <div class="neu-card p-3 h-100">
-            <h6 class="fw-bold mb-3 text-secondary">Student Account Statuses</h6>
+            <h6 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                <i class="bi bi-people text-primary"></i>
+                <span>Student Account Statuses</span>
+            </h6>
             <ul class="list-group list-group-flush small bg-transparent">
                 <li class="list-group-item bg-transparent d-flex justify-content-between px-0">
                     <span>Verified Accounts</span>
@@ -86,7 +103,10 @@
     </div>
     <div class="col">
         <div class="neu-card p-3 h-100">
-            <h6 class="fw-bold mb-3 text-secondary">Request & Handover Funnel</h6>
+            <h6 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                <i class="bi bi-funnel text-info"></i>
+                <span>Request &amp; Handover Funnel</span>
+            </h6>
             <ul class="list-group list-group-flush small bg-transparent">
                 <li class="list-group-item bg-transparent d-flex justify-content-between px-0">
                     <span>Pending Requests</span>
@@ -109,119 +129,168 @@
     </div>
     <div class="col">
         <div class="neu-card p-3 h-100">
-            <h6 class="fw-bold mb-3 text-secondary">Category Distribution</h6>
-        <div class="neu-card p-3 h-100">
-            <h6 class="fw-bold mb-3 text-secondary">Category Distribution</h6>
+            <h6 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                <i class="bi bi-tags text-primary"></i>
+                <span>Category Distribution</span>
+            </h6>
             @if (Model.CategoryDistribution.Any())
             {
-                <ul class="list-group list-group-flush small">
-                    @foreach (var cat in Model.CategoryDistribution.Take(4))
+                var maxCatCount = Math.Max(1, Model.CategoryDistribution.Values.Max());
+                <div class="d-flex flex-column gap-3 small">
+                    @foreach (var cat in Model.CategoryDistribution.Take(5))
                     {
-                        <li class="list-group-item d-flex justify-content-between px-0">
-                            <span class="text-truncate" style="max-width: 180px;">@cat.Key</span>
-                            <span class="badge bg-light text-dark border">@cat.Value books</span>
-                        </li>
+                        var pct = (int)Math.Round(100.0 * cat.Value / maxCatCount);
+                        <div>
+                            <div class="d-flex justify-content-between align-items-center mb-1 gap-2">
+                                <span class="fw-semibold text-truncate">@cat.Key</span>
+                                <span class="badge bg-primary-subtle text-primary border flex-shrink-0">@cat.Value @(cat.Value == 1 ? "book" : "books")</span>
+                            </div>
+                            <div class="cb-cat-progress">
+                                <div class="cb-cat-progress-bar" style="width: @(cat.Value == 0 ? 4 : pct)%;"></div>
+                            </div>
+                        </div>
                     }
-                </ul>
+                </div>
             }
             else
             {
-                <p class="text-muted small my-auto text-center">No categories populated yet.</p>
+                <p class="text-muted small my-auto text-center py-3">No categories populated yet.</p>
             }
         </div>
     </div>
 </div>
 
-<!-- Recent Activity Tables -->
-<div class="row row-cols-1 row-cols-xl-2 g-4">
-    <div class="col">
-        <div class="neu-card border-0 h-100">
+<!-- Recent Activity Panels (Clean, Spacious Cards) -->
+<div class="row g-4">
+    <!-- Recent Registrations -->
+    <div class="col-12 col-xxl-6">
+        <div class="neu-card h-100">
             <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
-                <h6 class="fw-bold mb-0">Recent Registrations</h6>
-                <a asp-action="Students" class="btn btn-sm btn-link p-0 text-decoration-none">View All</a>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-primary"><i class="bi bi-person-plus-fill"></i></span>
+                    <h6 class="fw-bold mb-0">Recent Registrations</h6>
+                </div>
+                <a asp-action="Students" class="btn btn-neu btn-sm py-1 px-2">
+                    View All <i class="bi bi-arrow-right ms-1"></i>
+                </a>
             </div>
-            <div class="table-responsive">
-                <table class="table table-hover table-sm align-middle mb-0">
-                    <thead class="table-light small">
-                        <tr>
-                            <th>Student</th>
-                            <th>ID</th>
-                            <th>Status</th>
-                            <th>Joined</th>
-                        </tr>
-                    </thead>
-                    <tbody class="small">
-                        @foreach (var s in Model.RecentStudents)
-                        {
-                            <tr>
-                                <td>
-                                    <a asp-action="StudentDetails" asp-route-id="@s.UserId" class="fw-bold text-decoration-none text-dark">
-                                        @s.FullName
-                                    </a>
-                                    <div class="text-muted" style="font-size: 11px;">@s.Email</div>
-                                </td>
-                                <td>@s.StudentId</td>
-                                <td>
-                                    @if (s.StudentProfile?.VerificationStatus == CampusBook.Entities.StudentVerificationStatus.Verified)
-                                    {
-                                        <span class="badge bg-success">Verified</span>
-                                    }
-                                    else if (s.StudentProfile?.VerificationStatus == CampusBook.Entities.StudentVerificationStatus.Rejected)
-                                    {
-                                        <span class="badge bg-danger">Rejected</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-warning text-dark">Pending</span>
-                                    }
-                                </td>
-                                <td class="text-muted">@s.CreatedAt.ToString("MMM dd")</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+            @if (Model.RecentStudents.Any())
+            {
+                <div>
+                    @foreach (var s in Model.RecentStudents)
+                    {
+                        var initial = !string.IsNullOrWhiteSpace(s.FullName) ? s.FullName.Substring(0, 1).ToUpper() : "S";
+                        <a asp-action="StudentDetails" asp-route-id="@s.UserId" class="cb-activity-row">
+                            <div class="d-flex align-items-center gap-3 min-w-0 flex-grow-1">
+                                <span class="cb-activity-avatar">@initial</span>
+                                <div class="min-w-0">
+                                    <div class="fw-bold text-truncate">@s.FullName</div>
+                                    <div class="text-muted small text-truncate">
+                                        @s.Email &bull; <span class="font-monospace">ID: @s.StudentId</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-column align-items-end gap-1 flex-shrink-0">
+                                @if (s.StudentProfile?.VerificationStatus == CampusBook.Entities.StudentVerificationStatus.Verified)
+                                {
+                                    <span class="badge bg-success-subtle text-success border"><i class="bi bi-check-circle me-1"></i>Verified</span>
+                                }
+                                else if (s.StudentProfile?.VerificationStatus == CampusBook.Entities.StudentVerificationStatus.Rejected)
+                                {
+                                    <span class="badge bg-danger-subtle text-danger border"><i class="bi bi-x-circle me-1"></i>Rejected</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning-subtle text-warning border"><i class="bi bi-hourglass-split me-1"></i>Pending</span>
+                                }
+                                <span class="text-muted" style="font-size: 0.74rem;">@s.CreatedAt.ToString("MMM dd, yyyy")</span>
+                            </div>
+                        </a>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="p-4 text-center text-muted small">
+                    <i class="bi bi-people fs-3 d-block mb-1 opacity-50"></i>
+                    No recent student registrations yet.
+                </div>
+            }
         </div>
     </div>
 
-    <div class="col">
-        <div class="neu-card border-0 h-100">
+    <!-- Recent Book Listings -->
+    <div class="col-12 col-xxl-6">
+        <div class="neu-card h-100">
             <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
-                <h6 class="fw-bold mb-0">Recent Book Listings</h6>
-                <a asp-action="Books" class="btn btn-sm btn-link p-0 text-decoration-none">View All</a>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-success"><i class="bi bi-journal-bookmark-fill"></i></span>
+                    <h6 class="fw-bold mb-0">Recent Book Listings</h6>
+                </div>
+                <a asp-action="Books" class="btn btn-neu btn-sm py-1 px-2">
+                    View All <i class="bi bi-arrow-right ms-1"></i>
+                </a>
             </div>
-            <div class="table-responsive">
-                <table class="table table-hover table-sm align-middle mb-0">
-                    <thead class="table-light small">
-                        <tr>
-                            <th>Title</th>
-                            <th>Owner</th>
-                            <th>Type</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody class="small">
-                        @foreach (var b in Model.RecentBooks)
+            @if (Model.RecentBooks.Any())
+            {
+                <div>
+                    @foreach (var b in Model.RecentBooks)
+                    {
+                        var typeBadgeClass = b.ExchangeType switch
                         {
-                            <tr>
-                                <td>
-                                    <a asp-action="BookDetails" asp-route-id="@b.BookId" class="fw-bold text-decoration-none text-dark">
-                                        @b.Title
-                                    </a>
-                                    <div class="text-muted" style="font-size: 11px;">@b.Author</div>
-                                </td>
-                                <td>@b.Owner?.FullName</td>
-                                <td><span class="badge bg-light text-dark border">@b.ExchangeType</span></td>
-                                <td>
-                                    <span class="badge @(b.Status == CampusBook.Entities.BookStatus.Available ? "bg-success" : (b.Status == CampusBook.Entities.BookStatus.Reserved ? "bg-warning text-dark" : "bg-secondary"))">
-                                        @b.Status
-                                    </span>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+                            CampusBook.Entities.ExchangeType.ExclusiveAuction => "badge-type-exclusive",
+                            CampusBook.Entities.ExchangeType.Sale => "bg-primary-subtle text-primary border",
+                            _ => "bg-info-subtle text-info border"
+                        };
+                        var statusBadgeClass = b.Status == CampusBook.Entities.BookStatus.Available
+                            ? "bg-success-subtle text-success border"
+                            : (b.Status == CampusBook.Entities.BookStatus.Reserved
+                                ? "bg-warning-subtle text-warning border"
+                                : "bg-secondary-subtle text-secondary border");
+
+                        <a asp-action="BookDetails" asp-route-id="@b.BookId" class="cb-activity-row">
+                            <div class="d-flex align-items-center gap-3 min-w-0 flex-grow-1">
+                                <span class="cb-activity-avatar">
+                                    @if (!string.IsNullOrEmpty(b.ImageUrl))
+                                    {
+                                        <img src="@b.ImageUrl" alt="@b.Title" />
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-book"></i>
+                                    }
+                                </span>
+                                <div class="min-w-0">
+                                    <div class="fw-bold text-truncate">@b.Title</div>
+                                    <div class="text-muted small text-truncate">
+                                        by @b.Author &bull; <i class="bi bi-person"></i> @(b.Owner?.FullName ?? "Student")
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-column align-items-end gap-1 flex-shrink-0">
+                                <div class="d-flex align-items-center gap-1">
+                                    <span class="badge @typeBadgeClass">@(b.IsExclusive ? "Exclusive" : b.ExchangeType.ToString())</span>
+                                    <span class="badge @statusBadgeClass">@b.Status</span>
+                                </div>
+                                <span class="text-muted" style="font-size: 0.74rem;">
+                                    @(b.ExchangeType == CampusBook.Entities.ExchangeType.Exchange ? "Book Exchange" : $"৳{b.Price:N0}") &bull; @b.CreatedAt.ToString("MMM dd")
+                                </span>
+                            </div>
+                        </a>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="p-4 text-center text-muted small">
+                    <i class="bi bi-book fs-3 d-block mb-1 opacity-50"></i>
+                    No recent book listings yet.
+                </div>
+            }
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/admin-insights.js" asp-append-version="true"></script>
+}

@@ -1,15 +1,143 @@
 /**
- * CampusBook — Neumorphism (Soft UI) & Sidebar Interaction Controller
+ * CampusBook — Theme, Collapsible Sidebar, Chart Theming & UI Controller
  */
 
 (function () {
     "use strict";
 
     document.addEventListener("DOMContentLoaded", function () {
+        initThemeToggle();
         initSidebar();
+        initCollapsibleNavGroups();
         initNeumorphicInteractions();
         initAuctionCountdowns();
+        if (typeof window.cbApplyChartTheme === "function") {
+            window.cbApplyChartTheme();
+        }
     });
+
+    /**
+     * Dark / Light Theme Toggle with localStorage + cb:themechange event
+     */
+    function initThemeToggle() {
+        const toggleBtn = document.getElementById("cbThemeToggle");
+        const root = document.documentElement;
+
+        function getTheme() {
+            return root.getAttribute("data-bs-theme") === "dark" ? "dark" : "light";
+        }
+
+        function syncToggleIcon(theme) {
+            if (!toggleBtn) return;
+            const icon = toggleBtn.querySelector("i");
+            if (icon) {
+                icon.className = theme === "dark" ? "bi bi-sun" : "bi bi-moon-stars";
+            }
+            toggleBtn.setAttribute("title", theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode");
+            toggleBtn.setAttribute("aria-pressed", (theme === "dark").toString());
+        }
+
+        syncToggleIcon(getTheme());
+
+        if (toggleBtn) {
+            toggleBtn.addEventListener("click", function () {
+                const next = getTheme() === "dark" ? "light" : "dark";
+                root.setAttribute("data-bs-theme", next);
+                try {
+                    localStorage.setItem("cb-theme", next);
+                } catch (e) { }
+                syncToggleIcon(next);
+                document.dispatchEvent(new CustomEvent("cb:themechange", { detail: { theme: next } }));
+            });
+        }
+    }
+
+    /**
+     * Apply current CSS theme tokens to all active Chart.js instances
+     */
+    window.cbApplyChartTheme = function () {
+        if (typeof window.Chart === "undefined") return;
+        const styles = getComputedStyle(document.documentElement);
+        const textColor = styles.getPropertyValue("--cb-text-main").trim() || "#1e293b";
+        const mutedColor = styles.getPropertyValue("--cb-text-muted").trim() || "#64748b";
+        const gridColor = styles.getPropertyValue("--cb-border-subtle").trim() || "rgba(148, 163, 184, 0.25)";
+
+        window.Chart.defaults.color = mutedColor;
+        window.Chart.defaults.borderColor = gridColor;
+
+        const instances = window.Chart.instances ? Object.values(window.Chart.instances) : [];
+        instances.forEach(function (chart) {
+            if (!chart || !chart.options) return;
+            if (chart.options.plugins && chart.options.plugins.legend && chart.options.plugins.legend.labels) {
+                chart.options.plugins.legend.labels.color = textColor;
+            }
+            if (chart.options.scales) {
+                Object.keys(chart.options.scales).forEach(function (axisKey) {
+                    const axis = chart.options.scales[axisKey];
+                    if (axis.ticks) axis.ticks.color = mutedColor;
+                    if (axis.grid) axis.grid.color = gridColor;
+                    if (axis.title) axis.title.color = textColor;
+                });
+            }
+            chart.update("none");
+        });
+    };
+
+    document.addEventListener("cb:themechange", function () {
+        if (typeof window.cbApplyChartTheme === "function") {
+            window.cbApplyChartTheme();
+        }
+    });
+
+    /**
+     * Collapsible Sidebar Navigation Groups (persisted in localStorage)
+     */
+    function initCollapsibleNavGroups() {
+        const groups = document.querySelectorAll(".cb-nav-group[data-group-id]");
+        if (!groups.length) return;
+
+        let savedState = {};
+        try {
+            savedState = JSON.parse(localStorage.getItem("cb-nav-groups") || "{}") || {};
+        } catch (e) {
+            savedState = {};
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem("cb-nav-groups", JSON.stringify(savedState));
+            } catch (e) { }
+        }
+
+        groups.forEach(function (group) {
+            const id = group.getAttribute("data-group-id");
+            const toggle = group.querySelector(".cb-nav-group-toggle");
+            if (!id || !toggle) return;
+
+            const hasActive = !!group.querySelector(".cb-nav-link.active");
+            let isOpen = hasActive ? true : (typeof savedState[id] === "boolean" ? savedState[id] : group.classList.contains("is-open"));
+
+            // Default Discover & Exchange Hub open on first visit if nothing saved yet
+            if (!hasActive && typeof savedState[id] !== "boolean" && (id === "discover" || id === "exchange")) {
+                isOpen = true;
+            }
+
+            group.classList.toggle("is-open", isOpen);
+            toggle.setAttribute("aria-expanded", isOpen.toString());
+
+            toggle.addEventListener("click", function () {
+                if (document.body.classList.contains("cb-sidebar-collapsed") && window.innerWidth >= 992) {
+                    document.body.classList.remove("cb-sidebar-collapsed");
+                    try { localStorage.setItem("cb-sidebar-collapsed", "false"); } catch (e) { }
+                }
+                const nextOpen = !group.classList.contains("is-open");
+                group.classList.toggle("is-open", nextOpen);
+                toggle.setAttribute("aria-expanded", nextOpen.toString());
+                savedState[id] = nextOpen;
+                saveState();
+            });
+        });
+    }
 
     /**
      * Sidebar Navigation (Desktop Collapsible + Mobile Responsive Drawer)
@@ -23,14 +151,12 @@
 
         if (!sidebar) return;
 
-        // 1. Restore Desktop Sidebar state from localStorage
         const isCollapsed = localStorage.getItem("cb-sidebar-collapsed") === "true";
         if (isCollapsed && window.innerWidth >= 992) {
             body.classList.add("cb-sidebar-collapsed");
             updateToggleIcon(true);
         }
 
-        // 2. Desktop Sidebar Toggle (Collapse / Expand)
         if (desktopToggle) {
             desktopToggle.addEventListener("click", function (e) {
                 e.preventDefault();
@@ -47,7 +173,6 @@
             desktopToggle.setAttribute("aria-expanded", (!collapsed).toString());
         }
 
-        // 3. Mobile Drawer Toggle (Open / Close)
         if (mobileToggle) {
             mobileToggle.addEventListener("click", function (e) {
                 e.preventDefault();
@@ -64,7 +189,7 @@
         function openMobileSidebar() {
             sidebar.classList.add("show");
             if (backdrop) backdrop.classList.add("show");
-            body.style.overflow = "hidden"; // Prevent body scrolling while drawer is open
+            body.style.overflow = "hidden";
         }
 
         function closeMobileSidebar() {
@@ -73,14 +198,12 @@
             body.style.overflow = "";
         }
 
-        // 4. Close mobile drawer on ESC key
         document.addEventListener("keydown", function (e) {
             if (e.key === "Escape" && sidebar.classList.contains("show")) {
                 closeMobileSidebar();
             }
         });
 
-        // 5. Close mobile drawer when clicking a navigation link
         const navLinks = sidebar.querySelectorAll(".cb-nav-link");
         navLinks.forEach(function (link) {
             link.addEventListener("click", function () {
@@ -90,7 +213,6 @@
             });
         });
 
-        // 6. Handle window resize gracefully
         window.addEventListener("resize", function () {
             if (window.innerWidth >= 992) {
                 closeMobileSidebar();
@@ -104,10 +226,9 @@
     }
 
     /**
-     * Neumorphic Soft UI Micro-interactions
+     * Soft UI Micro-interactions
      */
     function initNeumorphicInteractions() {
-        // Auto-dismiss alert messages after 5 seconds if not closed
         const autoDismissAlerts = document.querySelectorAll(".alert-dismissible");
         autoDismissAlerts.forEach(function (alert) {
             setTimeout(function () {
@@ -115,22 +236,10 @@
                     const bsAlert = bootstrap.Alert.getOrCreateInstance(alert);
                     if (bsAlert) bsAlert.close();
                 } catch (e) {
-                    // Fallback
                     alert.classList.remove("show");
                     setTimeout(() => alert.remove(), 250);
                 }
             }, 5500);
-        });
-
-        // Enhance interactive cards with gentle pressed sensation on mousedown
-        const interactiveCards = document.querySelectorAll(".card-campus, .stat-card, .btn-neu");
-        interactiveCards.forEach(function (el) {
-            el.addEventListener("mousedown", function () {
-                this.style.transition = "transform 0.1s ease";
-            });
-            el.addEventListener("mouseup", function () {
-                this.style.transition = "";
-            });
         });
     }
 

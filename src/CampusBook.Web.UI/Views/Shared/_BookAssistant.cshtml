@@ -1,0 +1,60 @@
+<button type="button"
+        id="cbAssistantLauncher"
+        class="cb-assistant-launcher"
+        aria-label="Open CampusBook AI Book Finder"
+        aria-controls="cbAssistantPanel"
+        aria-expanded="false">
+    <i class="bi bi-stars"></i>
+    <span>Find a book</span>
+</button>
+
+<section id="cbAssistantPanel"
+         class="cb-assistant-panel d-none"
+         role="dialog"
+         aria-modal="false"
+         aria-labelledby="cbAssistantTitle">
+    <div class="cb-assistant-header">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-stars fs-5"></i>
+            <div>
+                <h2 id="cbAssistantTitle" class="h6 fw-bold mb-0">CampusBook AI Book Finder</h2>
+                <div class="small opacity-75" style="font-size: 0.72rem;">Powered by live CampusBook catalogue</div>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-1">
+            <button type="button" id="cbAssistantClear" class="btn btn-sm text-white p-1" title="Clear chat" aria-label="Clear chat">
+                <i class="bi bi-trash3"></i>
+            </button>
+            <button type="button" id="cbAssistantClose" class="btn btn-sm text-white p-1" title="Close" aria-label="Close">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="cbAssistantMessages" class="cb-assistant-messages" aria-live="polite"></div>
+
+    <div class="cb-assistant-prompts">
+        <button type="button" class="cb-assistant-chip" data-prompt="I need a book related to Database Management System under 250 taka or exchange in fair condition">
+            DBMS under ৳250 / fair
+        </button>
+        <button type="button" class="cb-assistant-chip" data-prompt="Fair condition exchange book for Calculus or Mathematics">
+            Calculus exchange
+        </button>
+        <button type="button" class="cb-assistant-chip" data-prompt="Programming or algorithms textbook in good condition">
+            Programming books
+        </button>
+    </div>
+
+    <form id="cbAssistantForm" class="cb-assistant-input-bar" autocomplete="off">
+        @Html.AntiForgeryToken()
+        <textarea id="cbAssistantInput"
+                  class="form-control form-control-sm"
+                  rows="1"
+                  maxlength="500"
+                  placeholder="Describe the book, budget (৳), or condition..."
+                  aria-label="Describe the book you need"></textarea>
+        <button type="submit" id="cbAssistantSend" class="btn btn-primary btn-sm px-3" aria-label="Send">
+            <i class="bi bi-send"></i>
+        </button>
+    </form>
+</section>

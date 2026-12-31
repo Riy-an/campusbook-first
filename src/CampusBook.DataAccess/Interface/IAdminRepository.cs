@@ -77,4 +77,5 @@ public interface IAdminRepository
     // Analytics
     Task<Dictionary<string, int>> GetRegistrationTrendsAsync(int months);
     Task<Dictionary<string, int>> GetTransactionTrendsAsync(int months);
+    Task<AiInsightAggregates> GetAiInsightAggregatesAsync(DateTime sinceUtc);
 }

@@ -1,57 +1,123 @@
 @model BookFilterViewModel
 @{
     ViewData["Title"] = "Academic Book Catalogue";
+
+    int activeFilterCount = 0;
+    if (Model.CategoryId.HasValue) activeFilterCount++;
+    if (Model.DepartmentId.HasValue) activeFilterCount++;
+    if (Model.Condition.HasValue) activeFilterCount++;
+    if (Model.ExchangeType.HasValue) activeFilterCount++;
+    if (Model.MinPrice.HasValue) activeFilterCount++;
+    if (Model.MaxPrice.HasValue) activeFilterCount++;
+
+    string BuildUrlWithout(params string[] removeKeys)
+    {
+        var removeSet = new HashSet<string>(removeKeys, StringComparer.OrdinalIgnoreCase);
+        var pairs = new List<string>();
+        foreach (var kv in Context.Request.Query)
+        {
+            if (removeSet.Contains(kv.Key) || string.Equals(kv.Key, "PageIndex", StringComparison.OrdinalIgnoreCase))
+                continue;
+            foreach (var v in kv.Value)
+            {
+                if (!string.IsNullOrWhiteSpace(v))
+                {
+                    pairs.Add($"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(v)}");
+                }
+            }
+        }
+        var basePath = Url.Action("Index", "Books") ?? "/books";
+        return pairs.Count > 0 ? $"{basePath}?{string.Join("&", pairs)}" : basePath;
+    }
+
+    var selectedCategoryName = Model.Categories?.FirstOrDefault(c => c.Value == Model.CategoryId?.ToString())?.Text;
+    var selectedDeptName = Model.Departments?.FirstOrDefault(d => d.Value == Model.DepartmentId?.ToString())?.Text;
+    var hasAnyChip = !string.IsNullOrWhiteSpace(Model.SearchTerm) || activeFilterCount > 0;
 }
 
-<div class="row mb-4">
+<div class="row mb-3">
     <div class="col-12">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
             <div>
                 <h1 class="h3 fw-bold mb-1">University Book Exchange Catalogue</h1>
                 <p class="text-muted small mb-0">Browse academic textbooks, course materials, and study guides shared by university students.</p>
             </div>
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                <a asp-action="Create" class="btn btn-campus d-inline-flex align-items-center gap-2">
-                    <span>+</span> Publish a Book
-                </a>
-            }
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button type="button" class="cb-ai-finder-chip" data-cb-open-assistant>
+                    <i class="bi bi-stars"></i> Ask the AI book finder
+                </button>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-action="Create" class="btn btn-campus btn-sm d-inline-flex align-items-center gap-1">
+                        <i class="bi bi-plus-lg"></i> Publish a Book
+                    </a>
+                }
+            </div>
         </div>
     </div>
 </div>
 
-<div class="row g-4">
-    <!-- Filters Sidebar -->
-    <div class="col-lg-3">
-        <div class="neu-card p-3">
-            <h2 class="h6 fw-bold mb-3 border-bottom pb-2">Search & Filters</h2>
+<!-- Top Horizontal Search & Filter Bar -->
+<div class="neu-card cb-filter-bar">
+    <form method="get" asp-action="Index">
+        <!-- Row 1: Primary Search + Sort + Submit + Mobile Filters Toggle -->
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="cb-filter-search-wrap">
+                <i class="bi bi-search"></i>
+                <input type="text"
+                       name="SearchTerm"
+                       class="form-control"
+                       placeholder="Search by book title, author, ISBN, or topic..."
+                       value="@Model.SearchTerm"
+                       aria-label="Search books" />
+            </div>
 
-            <form method="get" asp-action="Index">
-                <!-- Search Keyword -->
-                <div class="mb-3">
-                    <label class="form-label small">Search</label>
-                    <input type="text" name="SearchTerm" class="form-control form-control-sm" placeholder="Title, author, ISBN..." value="@Model.SearchTerm" />
-                </div>
+            <div style="min-width: 175px;">
+                <select name="SortBy" class="form-select" aria-label="Sort by">
+                    <option value="newest" selected="@(Model.SortBy == "newest")">Newest Listings</option>
+                    <option value="price_asc" selected="@(Model.SortBy == "price_asc")">Lowest Price</option>
+                    <option value="price_desc" selected="@(Model.SortBy == "price_desc")">Highest Price</option>
+                    <option value="title" selected="@(Model.SortBy == "title")">Book Title (A-Z)</option>
+                </select>
+            </div>
 
-                <!-- Category -->
-                <div class="mb-3">
-                    <label class="form-label small">Category</label>
+            <button type="submit" class="btn btn-campus">
+                <i class="bi bi-search"></i> Search
+            </button>
+
+            <button type="button"
+                    class="btn btn-neu d-lg-none"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#cbBookFiltersRow"
+                    aria-expanded="@(activeFilterCount > 0 ? "true" : "false")"
+                    aria-controls="cbBookFiltersRow">
+                <i class="bi bi-sliders"></i> Filters
+                @if (activeFilterCount > 0)
+                {
+                    <span class="badge bg-primary ms-1">@activeFilterCount</span>
+                }
+            </button>
+        </div>
+
+        <!-- Row 2: Faceted Filters (Always visible on lg+, collapsible on < lg) -->
+        <div class="collapse d-lg-block @(activeFilterCount > 0 ? "show" : "") mt-3 pt-3 border-top" id="cbBookFiltersRow">
+            <div class="row g-2 align-items-end">
+                <div class="col-6 col-md-4 col-xl-2">
+                    <label class="form-label small mb-1">Category</label>
                     <select name="CategoryId" class="form-select form-select-sm" asp-items="Model.Categories">
                         <option value="">All Categories</option>
                     </select>
                 </div>
 
-                <!-- Department -->
-                <div class="mb-3">
-                    <label class="form-label small">Department</label>
+                <div class="col-6 col-md-4 col-xl-2">
+                    <label class="form-label small mb-1">Department</label>
                     <select name="DepartmentId" class="form-select form-select-sm" asp-items="Model.Departments">
                         <option value="">All Departments</option>
                     </select>
                 </div>
 
-                <!-- Condition -->
-                <div class="mb-3">
-                    <label class="form-label small">Condition</label>
+                <div class="col-6 col-md-4 col-xl-2">
+                    <label class="form-label small mb-1">Condition</label>
                     <select name="Condition" class="form-select form-select-sm">
                         <option value="">All Conditions</option>
                         <option value="New" selected="@(Model.Condition == BookCondition.New)">New</option>
@@ -61,21 +127,19 @@
                     </select>
                 </div>
 
-                <!-- Exchange Type -->
-                <div class="mb-3">
-                    <label class="form-label small">Listing Type</label>
+                <div class="col-6 col-md-4 col-xl-2">
+                    <label class="form-label small mb-1">Listing Type</label>
                     <select name="ExchangeType" class="form-select form-select-sm">
                         <option value="">All Types</option>
                         <option value="Sale" selected="@(Model.ExchangeType == ExchangeType.Sale)">For Sale</option>
                         <option value="Exchange" selected="@(Model.ExchangeType == ExchangeType.Exchange)">Book Exchange</option>
-                        <option value="ExclusiveAuction" selected="@(Model.ExchangeType == ExchangeType.ExclusiveAuction)">Exclusive Book (Auction)</option>
+                        <option value="ExclusiveAuction" selected="@(Model.ExchangeType == ExchangeType.ExclusiveAuction)">Exclusive Auction</option>
                     </select>
                 </div>
 
-                <!-- Price Range -->
-                <div class="mb-3">
-                    <label class="form-label small">Price Range (৳)</label>
-                    <div class="input-group input-group-sm mb-1">
+                <div class="col-12 col-md-5 col-xl-3">
+                    <label class="form-label small mb-1">Price Range (৳)</label>
+                    <div class="input-group input-group-sm">
                         <span class="input-group-text">৳</span>
                         <input type="number" step="0.5" name="MinPrice" class="form-control" placeholder="Min" value="@Model.MinPrice" />
                         <span class="input-group-text">to</span>
@@ -83,27 +147,69 @@
                     </div>
                 </div>
 
-                <!-- Sort Order -->
-                <div class="mb-4">
-                    <label class="form-label small">Sort By</label>
-                    <select name="SortBy" class="form-select form-select-sm">
-                        <option value="newest" selected="@(Model.SortBy == "newest")">Newest Listings</option>
-                        <option value="price_asc" selected="@(Model.SortBy == "price_asc")">Lowest Price</option>
-                        <option value="price_desc" selected="@(Model.SortBy == "price_desc")">Highest Price</option>
-                        <option value="title" selected="@(Model.SortBy == "title")">Book Title (A-Z)</option>
-                    </select>
+                <div class="col-12 col-md-3 col-xl-1 d-flex gap-2">
+                    <a asp-action="Index" class="btn btn-neu btn-sm w-100 text-center" title="Reset all filters">
+                        <i class="bi bi-arrow-counterclockwise"></i> Reset
+                    </a>
                 </div>
-
-                <div class="d-grid gap-2">
-                    <button type="submit" class="btn btn-campus btn-sm">Apply Filters</button>
-                    <a asp-action="Index" class="btn btn-neu btn-sm text-center">Reset</a>
-                </div>
-            </form>
+            </div>
         </div>
-    </div>
+    </form>
 
-    <!-- Book Grid & Pagination -->
-    <div class="col-lg-9">
+    @if (hasAnyChip)
+    {
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-2 border-top">
+            <span class="small text-muted fw-semibold me-1">Active:</span>
+            @if (!string.IsNullOrWhiteSpace(Model.SearchTerm))
+            {
+                <a href="@BuildUrlWithout("SearchTerm")" class="cb-filter-chip">
+                    <span>Search: "@Model.SearchTerm"</span>
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            }
+            @if (Model.CategoryId.HasValue)
+            {
+                <a href="@BuildUrlWithout("CategoryId")" class="cb-filter-chip">
+                    <span>Category: @(selectedCategoryName ?? Model.CategoryId.ToString())</span>
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            }
+            @if (Model.DepartmentId.HasValue)
+            {
+                <a href="@BuildUrlWithout("DepartmentId")" class="cb-filter-chip">
+                    <span>Dept: @(selectedDeptName ?? Model.DepartmentId.ToString())</span>
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            }
+            @if (Model.Condition.HasValue)
+            {
+                <a href="@BuildUrlWithout("Condition")" class="cb-filter-chip">
+                    <span>Condition: @Model.Condition</span>
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            }
+            @if (Model.ExchangeType.HasValue)
+            {
+                <a href="@BuildUrlWithout("ExchangeType")" class="cb-filter-chip">
+                    <span>Type: @Model.ExchangeType</span>
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            }
+            @if (Model.MinPrice.HasValue || Model.MaxPrice.HasValue)
+            {
+                <a href="@BuildUrlWithout("MinPrice", "MaxPrice")" class="cb-filter-chip">
+                    <span>Price: ৳@(Model.MinPrice?.ToString("N0") ?? "0") – ৳@(Model.MaxPrice?.ToString("N0") ?? "∞")</span>
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            }
+            <a asp-action="Index" class="small text-danger text-decoration-none fw-semibold ms-1">Clear all</a>
+        </div>
+    }
+</div>
+
+<!-- Book Grid & Pagination (Full Width) -->
+<div class="row">
+    <div class="col-12">
         @if (Model.ExclusiveBooks.Any())
         {
             <div class="exclusive-showcase">
@@ -115,7 +221,7 @@
                     <span class="small text-white-50">Highest bidder wins automatically when timer expires</span>
                 </div>
 
-                <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+                <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-4 g-3">
                     @foreach (var ex in Model.ExclusiveBooks)
                     {
                         <div class="col">
@@ -158,7 +264,7 @@
                                         </div>
                                         <div class="d-flex justify-content-between">
                                             <span class="text-muted">Highest Bid:</span>
-                                            <span class="fw-bold text-warning text-dark">
+                                            <span class="fw-bold text-warning">
                                                 @(ex.CurrentHighestBid.HasValue ? $"৳{ex.CurrentHighestBid.Value:N0}" : "No bids yet")
                                             </span>
                                         </div>
@@ -168,7 +274,7 @@
                                         </div>
                                     </div>
 
-                                    <a asp-action="Details" asp-route-id="@ex.BookId" class="btn btn-warning btn-sm fw-bold text-dark mt-auto w-100">
+                                    <a asp-action="Details" asp-route-id="@ex.BookId" class="btn btn-warning btn-sm fw-bold mt-auto w-100">
                                         <i class="bi bi-hammer me-1"></i> Place Bid
                                     </a>
                                 </div>
@@ -188,15 +294,18 @@
             <div class="card card-campus shadow-sm p-5 text-center text-muted">
                 <span class="fs-1 mb-2"><i class="bi bi-search"></i></span>
                 <h3 class="h5 fw-bold text-dark mb-1">No Books Found</h3>
-                <p class="small mb-3">No available books match your search and filter criteria. Try adjusting your search term or filters.</p>
-                <div>
+                <p class="small mb-3">No available books match your search and filter criteria. Try adjusting your search term or filters, or ask the AI Book Finder.</p>
+                <div class="d-flex justify-content-center gap-2 flex-wrap">
                     <a asp-action="Index" class="btn btn-sm btn-campus">Clear Filters</a>
+                    <button type="button" class="btn btn-sm btn-neu" data-cb-open-assistant>
+                        <i class="bi bi-stars"></i> Try AI Book Finder
+                    </button>
                 </div>
             </div>
         }
         else
         {
-            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-4 g-4">
                 @foreach (var book in Model.Books.Items)
                 {
                     <div class="col">
@@ -333,4 +442,3 @@
         }
     </div>
 </div>
-

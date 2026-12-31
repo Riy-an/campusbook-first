@@ -591,4 +591,118 @@ public class AdminRepository : IAdminRepository
             .OrderBy(g => g.Key)
             .ToDictionary(g => g.Key, g => g.Count());
     }
+
+    public async Task<AiInsightAggregates> GetAiInsightAggregatesAsync(DateTime sinceUtc)
+    {
+        var staleCutoff = DateTime.UtcNow.AddDays(-30);
+
+        var categories = await _dbContext.BookCategories
+            .AsNoTracking()
+            .Select(c => new { c.CategoryId, c.Name })
+            .ToListAsync();
+
+        var books = await _dbContext.Books
+            .AsNoTracking()
+            .Where(b => b.CreatedAt >= sinceUtc || b.Status == BookStatus.Available)
+            .Select(b => new
+            {
+                b.BookId,
+                b.Title,
+                b.CategoryId,
+                b.ExchangeType,
+                b.Status,
+                b.Price,
+                b.CreatedAt,
+                b.OwnerId,
+                RequestCount = b.Requests.Count
+            })
+            .ToListAsync();
+
+        var completedRequests = await _dbContext.BookRequests
+            .AsNoTracking()
+            .Where(r => r.Status == RequestStatus.Completed && r.CreatedAt >= sinceUtc)
+            .Select(r => new
+            {
+                r.RequestId,
+                r.BookId,
+                r.Book.CategoryId,
+                r.Book.ExchangeType,
+                OwnerDept = r.Book.Owner != null && r.Book.Owner.StudentProfile != null
+                    ? r.Book.Owner.StudentProfile.Department
+                    : null,
+                r.Book.OwnerId
+            })
+            .ToListAsync();
+
+        var categoryMetrics = categories.Select(cat =>
+        {
+            var catBooks = books.Where(b => b.CategoryId == cat.CategoryId).ToList();
+            var catCompleted = completedRequests.Where(r => r.CategoryId == cat.CategoryId).ToList();
+            var salePrices = catBooks.Where(b => b.ExchangeType == ExchangeType.Sale && b.Price > 0).Select(b => b.Price).ToList();
+            return new CategoryInsightMetric
+            {
+                Name = cat.Name,
+                TotalListings = catBooks.Count,
+                AvailableListings = catBooks.Count(b => b.Status == BookStatus.Available),
+                SoldCount = catCompleted.Count(r => r.ExchangeType == ExchangeType.Sale || r.ExchangeType == ExchangeType.ExclusiveAuction),
+                ExchangedCount = catCompleted.Count(r => r.ExchangeType == ExchangeType.Exchange),
+                AverageSalePrice = salePrices.Count > 0 ? Math.Round(salePrices.Average(), 0) : 0,
+                StaleListings = catBooks.Count(b => b.Status == BookStatus.Available && b.CreatedAt < staleCutoff && b.RequestCount == 0)
+            };
+        }).OrderByDescending(c => c.TotalListings).ToList();
+
+        var sellerDepartments = await _dbContext.Books
+            .AsNoTracking()
+            .Where(b => b.Owner != null && b.Owner.StudentProfile != null)
+            .Select(b => new
+            {
+                b.OwnerId,
+                Dept = b.Owner!.StudentProfile!.Department ?? "Unassigned"
+            })
+            .Distinct()
+            .ToListAsync();
+
+        var deptMetrics = sellerDepartments
+            .GroupBy(x => string.IsNullOrWhiteSpace(x.Dept) ? "Unassigned" : x.Dept)
+            .Select(g => new DepartmentSellerMetric
+            {
+                DepartmentName = g.Key,
+                ActiveSellers = g.Select(x => x.OwnerId).Distinct().Count(),
+                CompletedTransactions = completedRequests.Count(r =>
+                    string.Equals(string.IsNullOrWhiteSpace(r.OwnerDept) ? "Unassigned" : r.OwnerDept, g.Key, StringComparison.OrdinalIgnoreCase))
+            })
+            .OrderByDescending(d => d.CompletedTransactions)
+            .ThenByDescending(d => d.ActiveSellers)
+            .Take(8)
+            .ToList();
+
+        var typeMetrics = Enum.GetValues<ExchangeType>()
+            .Where(t => t != ExchangeType.Donation)
+            .Select(t => new ExchangeTypeInsightMetric
+            {
+                ExchangeType = t.ToString(),
+                TotalListings = books.Count(b => b.ExchangeType == t),
+                CompletedCount = completedRequests.Count(r => r.ExchangeType == t)
+            })
+            .ToList();
+
+        var topRequested = books
+            .Where(b => b.RequestCount > 0)
+            .OrderByDescending(b => b.RequestCount)
+            .Take(5)
+            .Select(b => new TopRequestedBookMetric
+            {
+                Title = b.Title,
+                RequestCount = b.RequestCount
+            })
+            .ToList();
+
+        return new AiInsightAggregates
+        {
+            CategoryMetrics = categoryMetrics,
+            DepartmentSellerMetrics = deptMetrics,
+            ExchangeTypeMetrics = typeMetrics,
+            TopRequestedBooks = topRequested
+        };
+    }
 }

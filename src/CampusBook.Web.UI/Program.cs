@@ -1,15 +1,39 @@
+using System.Security.Claims;
+using System.Threading.RateLimiting;
 using CampusBook.Facade;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Add MVC Controllers & Views
+// 1. Add MVC Controllers & Views + Antiforgery Header for AJAX/Fetch
 builder.Services.AddControllersWithViews();
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "RequestVerificationToken";
+});
 
-// 2. Add CampusBook Application Facades, Repositories, DbContext
+// 2. Add Rate Limiting for AI endpoints
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("ai", context =>
+    {
+        var partitionKey = context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? context.Connection.RemoteIpAddress?.ToString()
+            ?? "anon";
+        return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 15,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        });
+    });
+});
+
+// 3. Add CampusBook Application Facades, Repositories, DbContext
 builder.Services.AddCampusBookFacade(builder.Configuration);
 
-// 3. Configure Cookie Authentication
+// 4. Configure Cookie Authentication
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -44,12 +68,11 @@ else
 app.UseHttpsRedirection();
 
 // Ensure uploads folders exist
-var uploadsProfiles = Path.Combine(app.Environment.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot"), "uploads", "profiles");
-var uploadsBooks = Path.Combine(app.Environment.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot"), "uploads", "books");
-var uploadsIdCards = Path.Combine(app.Environment.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot"), "uploads", "idcards");
-Directory.CreateDirectory(uploadsProfiles);
-Directory.CreateDirectory(uploadsBooks);
-Directory.CreateDirectory(uploadsIdCards);
+var webRoot = app.Environment.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+foreach (var folder in new[] { "profiles", "books", "idcards" })
+{
+    Directory.CreateDirectory(Path.Combine(webRoot, "uploads", folder));
+}
 
 app.UseStaticFiles();
 
@@ -57,6 +80,7 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllerRoute(
     name: "default",
